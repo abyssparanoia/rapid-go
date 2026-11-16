@@ -79,7 +79,10 @@ When a hold stops being necessary (upstream fixed), remove the row in rapid-go s
 - Go 1.27 gofmt re-indents multi-value returns (large whitespace-only diffs) — separate commit.
 - Go 1.27 coverage blocks start at the first statement, not the `{` — tooling that matches `cover:ignore` markers by line may need to walk back over comments.
 - go-elasticsearch v8.18+: `NestedQuery.Query` became a value type.
-- buf ≥ v1.75 requires a protobuf pseudo-version (`v1.36.13-0.2026…`) — accept it, note it in the PR body.
+- buf ≥ v1.75 requires a protobuf pseudo-version (`v1.36.13-0.2026…`) — accept it, note it in the PR body. While the newest protobuf release is a pre-release (`v1.37.0-rc.1` as of 2026-11), derived repos stay on the pseudo-version even if rapid-go's Renovate took the rc; say so in the PR body.
+- goose v3.30.x pulls a newer `golang.org/x/exp`, which drags `golang.org/x/tools` to a pseudo-version above the target (`v0.52.1-0.2026…`). Use exactly the goose version in rapid-go's `go.mod` (2026-11-16: four repos took v3.30.1, six held v3.29.0 — follow rapid-go, not the latest). When holding goose at v3.29.0, pin `github.com/mfridman/interpolate` back to v0.0.2 (v0.2.0 breaks the v3.29.0 build).
+- grpc-gateway v2.33: `runtime.DefaultHeaderMatcher` no longer forwards `Grpc-Metadata-*` headers. If a header-matcher test breaks, switch to `runtime.LegacyHeaderMatcher` to keep behaviour and flag the choice in the PR body (efso-core #56).
+- Survey caveat: most derived repos DO have a `renovate.json` (null ≤ v8, jwx < v4); check `renovate.json` and `.github/renovate.json` yourself before bumping.
 
 ## Workstream B — `.claude/` sync from rapid-go (branch `chore/sync-claude-config`, suffix `-YYYY-MM-DD` if taken)
 
