@@ -18,7 +18,7 @@ tool (
 
 require (
 	cloud.google.com/go v0.123.0
-	cloud.google.com/go/spanner v1.96.1
+	cloud.google.com/go/spanner v1.96.2
 	cloud.google.com/go/storage v1.71.1
 	firebase.google.com/go/v4 v4.22.0
 	github.com/aarondl/null/v8 v8.1.3
