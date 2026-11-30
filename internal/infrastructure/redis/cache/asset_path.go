@@ -63,8 +63,8 @@ func (c *assetPath) Clear(
 	// Delete all cache entries for this asset ID regardless of auth context
 	pattern := fmt.Sprintf("asset_path:%s:*", id)
 	iter := c.cli.Scan(ctx, 0, pattern, 0).Iterator()
-	for iter.Next(ctx) {
-		if err := c.cli.Del(ctx, iter.Val()).Err(); err != nil {
+	for key := range iter.Vals(ctx) {
+		if err := c.cli.Del(ctx, key).Err(); err != nil {
 			return errors.InternalErr.Wrap(err)
 		}
 	}
