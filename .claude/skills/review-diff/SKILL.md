@@ -1,6 +1,6 @@
 ---
 name: review-diff
-description: "Review and auto-fix code changes against project conventions by diffing the current branch against the default branch (main). Use when: (1) asked to review current changes, (2) running '/review-diff', (3) after completing a feature implementation and wanting to catch issues before creating a PR. Reviews all changed files against .claude/rules/, detects common AI coding mistakes (gomock.Any() misuse, missing ForUpdate, missing Preload, direct field assignment, wrong method ordering, etc.), and automatically fixes all issues found. Does NOT require an existing PR."
+description: "Review and auto-fix code changes against project conventions by diffing the current branch against the default branch (main). Use when: (1) asked to review current changes, (2) running '/review-diff', (3) after completing a feature implementation and wanting to catch issues before creating a PR. Reviews all changed files against .claude/rules/, detects common AI coding mistakes (gomock.Any() misuse, missing ForUpdate, missing Preload, direct field assignment, wrong method ordering, etc.), and automatically fixes all issues found. Does not require an existing PR."
 ---
 
 # Diff Review & Auto-Fix (Parallel Agent Edition)
@@ -56,7 +56,7 @@ Determine which agents to launch:
 
 Launch all applicable agents in a **single message** using the Agent tool. All agents run with `run_in_background: true` for parallel execution.
 
-### CRITICAL: Use `subagent_type`, Do NOT Embed the Agent Definition
+### Launch agents by `subagent_type`
 
 Each agent is registered as a `subagent_type` via its frontmatter in `.claude/agents/{name}.md`. When you specify `subagent_type: "{name}"`, Claude Code automatically applies:
 
@@ -64,11 +64,7 @@ Each agent is registered as a `subagent_type` via its frontmatter in `.claude/ag
 - The `tools` allow-list (e.g., `[Read, Glob, Grep, Bash]`) — enforces read-only, preventing unintended edits
 - The agent's full body as its system prompt
 
-**Never** read the `.claude/agents/{name}.md` file and embed its contents in the `prompt`. Doing so:
-
-- Causes the agent to launch as `general-purpose` (all tools, including Edit/Write/Bash unrestricted) — breaks the read-only guarantee
-- Bypasses the `model: sonnet` declaration — may run on an expensive model
-- Duplicates the definition between the agent file and SKILL.md, causing drift
+Do not read the `.claude/agents/{name}.md` file and embed its contents in the `prompt`. The agent would then launch as `general-purpose` with all tools unrestricted (Edit/Write/Bash included), which breaks the read-only guarantee; it would bypass the `model: sonnet` declaration and may run on an expensive model; and it would duplicate the definition between the agent file and SKILL.md, causing drift.
 
 ### Prompt Content (review context only)
 
@@ -148,7 +144,8 @@ After all agents complete:
 3. **Sort** by severity: `error` first, then `warning`, then `info`
 4. **Verify coverage** — ensure every changed file was reviewed by at least one agent
 5. **Resolve hedged findings** — any finding (from any agent) whose text contains a hedge (`unless`, `probably`, `likely`, `may`, `might`, `if … is missing`, `did not confirm`, `did not open`, `not checked`, `〜でなければ`, `たぶん`, `おそらく`, `未確認`) is resolved by you, not passed through: run one targeted grep/Read on the hedged condition (issue all of them in parallel in one message), then keep it (rewritten without the hedge, severity per the confirmed facts) or drop it. Note dropped ones in the report as "Dropped after verification".
-6. **Separate** auto-fixable from manual-only findings
+6. **Check every remaining finding before fixing it** — each finding is a claim to verify, confident ones included. Reviewers read excerpts and can be wrong, and a fix applied for an invalid finding is a regression nobody asked for. Open the cited location and confirm that the finding is true of the code and that the rule it cites says what the finding claims. Drop findings that do not hold and list them in the report under "Rejected Findings". This is one read per finding, not a new review round.
+7. **Separate** auto-fixable from manual-only findings
 
 ### Dedup Rationale: Why `semantic_category`, Not `rule_id`
 
@@ -205,7 +202,7 @@ Fix in this priority order:
 
 When fixing test files that use `gomock.Any()` incorrectly, replace with exact expected values using domain model constructors.
 
-**SPEC-* findings are NOT auto-fixed** — they require human judgment on specification interpretation.
+SPEC-* findings are not auto-fixed, because they require human judgment on specification interpretation.
 
 **ADV-* findings** are fixed only when `Auto-fixable: yes` (escaping, rename, typo, adding a well-defined test case), slotted into the priority order by perspective: 機能・性能 → 1–2 / 6, 設計・理解容易性・命名 → 3–4, テスト → 5. `Auto-fixable: no` (lifecycle policy, TX/side-effect redesign, deploy order) goes to "Issues Requiring Manual Action" with the agent's fix options.
 
@@ -264,7 +261,7 @@ Auto-fixes can trigger cascading issues (e.g., fixing an import triggers an unus
 
 ### Anti-pattern: Silent Success
 
-Never report "✅ Ready" if lint or test failed and was not re-fixed. The verify-retry loop exists specifically so the reviewer cannot silently lie about verification.
+Report "✅ Ready" only when lint and test pass; if either failed and was not re-fixed, the result is not ready. The verify-retry loop exists so that the reviewer cannot silently misreport verification.
 
 ## Step 7: Report
 
@@ -297,6 +294,9 @@ Never report "✅ Ready" if lint or test failed and was not re-fixed. The verify
 1. **[Rule ID]** Short description
    - `path/to/file.go`
    - Reason: Requires spec confirmation / `make generate.buf` needed
+
+### Rejected Findings (N)
+1. **[Rule ID]** Short description — why it does not hold (`path/to/file.go:123`)
 
 ### Verification
 - [x] lint.go passes

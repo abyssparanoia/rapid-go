@@ -95,6 +95,12 @@ bash docs/e2e/run_e2e.sh
 | `TENANT_NAME` | auto-generated | Test tenant name |
 | `POSTGRES_CONTAINER` | `rapid-go-postgresql-1` | PostgreSQL Docker container name |
 
+## When to Add or Update Tests
+
+A PR that adds or changes observable behavior of the service (an API endpoint, a CLI task command, a job, a webhook or other external integration) includes the matching e2e addition or update in the same PR. When the behavior of an existing endpoint changes, update the existing e2e for it. When a PR needs no e2e change (internal refactor, test-only, docs), the PR description says so in one line.
+
+`make e2e.cover` and the CI job `e2e-coverage` only check that every endpoint in swagger has a `# @e2e` annotation. They report a new endpoint without e2e, but they cannot see that the behavior of an already-annotated endpoint changed, so that update has to be made and reviewed by hand.
+
 ## Adding New Tests
 
 ### 1. Add `# @e2e` annotation

@@ -21,7 +21,7 @@ Before running this skill, add rapid-go as an additional directory:
 /add-dir /path/to/rapid-go
 ```
 
-If only one repository root is visible, stop and prompt the user to run the above command. Do NOT proceed without both repos accessible — the skill cannot diff them.
+If only one repository root is visible, stop and prompt the user to run the above command. Do not proceed without both repos accessible, because the skill cannot diff them.
 
 ## Step 0 — Identify Repos & Tokens
 
@@ -54,13 +54,13 @@ Read the LOCAL project's token values for normalization (see `references/token-m
 
 ## Step 1 — Classify via Subagent
 
-### CRITICAL: Use `subagent_type`, Do NOT Embed the Agent Definition
+### Launch the classifier by `subagent_type`
 
-Specify `subagent_type: "config-sync-classifier"`. Never read the agent `.md` and paste its body into `prompt`. Doing so bypasses `model: sonnet` and the read-only `tools` enforcement.
+Specify `subagent_type: "config-sync-classifier"`. Do not read the agent `.md` and paste its body into `prompt`: that would bypass `model: sonnet` and the read-only `tools` enforcement.
 
 Assemble the **reverse token map** from Step 0 — substitute the actual LOCAL values into the find/replace pairs from `references/token-mapping.md`. The reverse map must list pairs in longest/most-specific-first order (see token-mapping.md Application Order).
 
-Launch the classifier (do **NOT** use `run_in_background: true` — the result is needed before Step 2):
+Launch the classifier without `run_in_background: true`, because the result is needed before Step 2:
 
 ```
 Agent(

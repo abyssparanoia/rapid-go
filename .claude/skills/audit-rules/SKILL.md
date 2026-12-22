@@ -76,11 +76,12 @@ AUDIT MODE with its own file list.
 
 ## Step 3: Parallel Agent Audit
 
-### CRITICAL: Use `subagent_type`, Do NOT Embed the Agent Definition
+### Launch agents by `subagent_type`
 
 Specify `subagent_type: "convention-reviewer"` (or `"security-perf-reviewer"` / `"test-reviewer"`).
-Never read the agent `.md` and paste its body into `prompt`. Doing so breaks the `model: sonnet`
-and read-only `tools` enforcement, and causes drift.
+Do not read the agent `.md` and paste its body into `prompt`: the agent would then launch without
+the `model: sonnet` pin and the read-only `tools` allow-list, and the definition would be duplicated
+between the agent file and SKILL.md, causing drift.
 
 ### Audit Mode Prompt Template
 
@@ -91,11 +92,11 @@ AUDIT MODE
 
 Partition: {partition_name}
 
-Files to audit (review complete file content — this is NOT a diff):
+Files to audit (review complete file content — this is not a diff):
 {file list, one path per line}
 
-Review every listed file in full against your role definition. Do NOT run git diff or
-detect $BASE. Apply all applicable rule checks to the complete file content.
+Review every listed file in full against your role definition. Do not run git diff or
+detect $BASE, because this audit covers complete files, not a change set. Apply all applicable rule checks to the complete file content.
 Report findings in your defined Output Format, including Semantic Category on every finding.
 ```
 
@@ -199,7 +200,13 @@ Wait for all agents to complete before proceeding.
 2. **Deduplicate** by `(file, line, semantic_category)` — same rationale as review-diff:
    agents may surface the same violation under different `rule_id` prefixes
 3. **Sort** by severity: `error` → `warning` → `info`
-4. **Separate** auto-fixable from manual-only findings
+4. **Check every finding before fixing it** — each finding is a claim to verify, confident ones
+   included. Reviewers read excerpts and can be wrong, and a fix applied for an invalid finding is
+   a regression nobody asked for. Open the cited location and confirm that the finding is true of
+   the code and that the rule it cites says what the finding claims. Drop findings that do not hold
+   and list them in the report under "Rejected Findings". This is one read per finding, not
+   a new audit round.
+5. **Separate** auto-fixable from manual-only findings
 
 ### Tie-breaking (same dedup key from multiple agents)
 
@@ -229,8 +236,8 @@ Priority order (same as review-diff):
 
 Do **not** auto-fix findings that require spec interpretation or cross-file architectural
 decisions — list these as manual actions in the report. Note that "not table-driven" and
-"ad-hoc fixture instead of factory" are **NOT** in that deferred bucket: they are mechanical
-conversions (priority 4 above) and must be fixed, not deferred as "coverage gaps."
+"ad-hoc fixture instead of factory" are not in that deferred bucket: they are mechanical
+conversions (priority 4 above), so fix them rather than deferring them as "coverage gaps."
 
 ## Step 6: Verify Fixes (with Retry Loop)
 
@@ -272,7 +279,7 @@ while attempt <= max_attempts:
 ### 6c. Escalation After Exhaustion
 
 If still failing after 3 attempts, list unresolved failures verbatim in the PR body and
-report as "⚠️ N manual actions needed". Never report "Ready" if verification is failing.
+report as "⚠️ N manual actions needed". Do not report "Ready" while verification is failing.
 
 ## Step 7: Create PR
 
@@ -290,8 +297,8 @@ chore/audit-rules-{partition}    # e.g. chore/audit-rules-domain
 
 ### Commit
 
-Stage only the auto-fixed source files (NOT `.serena/`, NOT `.claude/` unless you're fixing
-a rule file, NOT unrelated tracked changes):
+Stage only the auto-fixed source files (not `.serena/`, not `.claude/` unless you're fixing
+a rule file, and not unrelated tracked changes; those are outside the audit's fixes):
 
 ```bash
 git checkout -b chore/audit-rules-compliance
@@ -337,7 +344,7 @@ EOF
 )"
 ```
 
-**Do NOT add AI attribution** ("Generated with Claude Code", "Co-Authored-By: Claude").
+Do not add AI attribution to the commit or the PR ("Generated with Claude Code", "Co-Authored-By: Claude").
 
 ## Step 8: Report
 
@@ -362,6 +369,9 @@ After the PR is created, output a summary:
 
 ### Issues Requiring Manual Action (N)
 1. **[CL-xxx]** Short description — `path/file.go:42` — Reason
+
+### Rejected Findings (N)
+1. **[CL-xxx]** Short description — `path/file.go:42` — why it does not hold
 
 ### Verification
 - [x] lint.go passes

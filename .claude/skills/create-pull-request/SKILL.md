@@ -33,7 +33,17 @@ Fix null pointer in tenant lookup
 ## Implementation
 
 {Verification details - curl commands, CLI output, or file changes}
+
+## E2E
+
+- [ ] E2E added or updated for the behavior this PR adds or changes, or a reason it is not needed:
 ```
+
+PR titles, bodies, and commit messages follow the `documentation-guidelines` skill.
+
+## E2E Section
+
+A PR that adds or changes observable behavior of the service (an API endpoint, a CLI task command, a job, a webhook or other external integration) includes the matching e2e addition or update in the same PR; see `docs/e2e/README.md`. Check the box when e2e was added or updated. When no e2e change is needed (internal refactor, test-only, docs), leave the box unchecked and write the reason in one line after the colon.
 
 ## Implementation Section Examples
 
@@ -70,6 +80,8 @@ make lint.go     # Must pass
 make test        # Must pass
 ```
 
+Also confirm that e2e was added or updated for any behavior the PR adds or changes (`docs/e2e/README.md`), or that the E2E section gives the reason it is not needed.
+
 If applicable:
 - `make migrate.up` - after DB changes
 - `make generate.buf` - after proto changes
@@ -86,6 +98,10 @@ gh pr create --title "Implement feature" --body "$(cat <<'EOF'
 ## Implementation
 
 {Details}
+
+## E2E
+
+- [ ] E2E added or updated for the behavior this PR adds or changes, or a reason it is not needed:
 EOF
 )"
 ```

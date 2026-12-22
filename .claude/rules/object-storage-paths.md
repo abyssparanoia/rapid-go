@@ -11,7 +11,7 @@ paths:
 
 ## Core Rule: AssetType as Single Source of Truth
 
-Object storage (S3/GCS) の path prefix は **必ず `internal/domain/model/asset.go` の `AssetType` 文字列定数** で定義する。path family を新設するときは `AssetType` 定数を追加してから、その `.String()` を参照するかたちで builder を書く。
+Object storage (S3/GCS) の path prefix は `internal/domain/model/asset.go` の `AssetType` 文字列定数で定義する。prefix は格納先 bucket の振り分け (`public/` か否か、下記) を決め、read 側と write 側は同じ prefix を参照しなければオブジェクトを見つけられない (下記「整合性制約」) ため、定義を `AssetType` の一か所に集める。path family を新設するときは `AssetType` 定数を追加してから、その `.String()` を参照するかたちで builder を書く。
 
 ```go
 // asset.go — パス prefix はすべてここに集約
@@ -26,7 +26,7 @@ const (
 )
 ```
 
-**禁止パターン**: path family を `AssetType` 定数以外の場所 (infra 側のリポジトリ実装、usecase 内定数、CLI コマンド内ハードコード等) に定義してはならない。
+path family を `AssetType` 定数以外の場所 (infra 側のリポジトリ実装、usecase 内定数、CLI コマンド内ハードコード等) には定義しない。定義が散ると、bucket の振り分けと read/write の prefix 一致を `asset.go` だけで確認できなくなる。
 
 ## private/ prefix は必須
 
@@ -74,7 +74,7 @@ csvPath := fmt.Sprintf("register-manufacture-data-jobs/inputs/%d.csv", t.UnixNan
 
 ## Read Path と Writer の AssetType を共有する(整合性制約)
 
-ある write 操作が `AssetTypeA` の prefix で書いたオブジェクトを read する path builder は、**同じ `AssetTypeA` を参照しなければならない**。別の prefix を使うとオブジェクトが見つからなくなる。
+ある write 操作が `AssetTypeA` の prefix で書いたオブジェクトを read する path builder は、同じ `AssetTypeA` を参照する。別の prefix を使うとオブジェクトが見つからなくなる。
 
 ```go
 // GOOD — initialize-bots が書いた証明書を読むために AssetTypeInitializeBotJob を共有する

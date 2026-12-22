@@ -28,6 +28,8 @@ Rules for writing specification documents placed under `docs/specifications/`.
 | Status transitions | If status transitions exist, must include a state diagram (mermaid stateDiagram) |
 | Length | Keep concise — do not include implementation details (code, SQL, etc.) |
 
+The body follows the `documentation-guidelines` skill.
+
 ## Section Structure
 
 ```

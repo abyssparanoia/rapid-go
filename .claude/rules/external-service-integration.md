@@ -38,7 +38,7 @@ File / sub-directory naming inside these packages is not prescribed — follow e
 
 - **Domain は provider-agnostic**: `domain/{capability}/` の interface 名・ファイル名に vendor 名を含めない (`interface IIJMobile` in `domain/sim/` は NG)。vendor 固有の挙動 (メンテ窓、rate 制限等) は interface メソッドとして抽象化し、caller は provider を知らずに済むようにする
 - **Provider 固有ロジックは `internal/pkg/` に置かない**: `pkg/` は汎用 util のみ。vendor のスケジュール・エラーコードマップ等は `infrastructure/{provider}/{capability}/` に concrete type のメソッドとして配置
-- **Provider 直下に実装ファイルを置かない**: 必ず `infrastructure/{provider}/{capability}/` の capability サブディレクトリ配下に配置する。capability が 1 つしかなくても省略しない (`sendgrid/email.go` ではなく `sendgrid/email/email.go`)。理由: (1) capability が後から増えたとき既存ファイル移動が必要になる、(2) `mysql/repository/`, `s3/repository/`, `cognito/repository/`, `skyhook/wifi/` など既存規約との一貫性、(3) package 名が provider 名 (`package sendgrid`) になると capability が暗黙化し import 側で意図が読み取りにくい。package 名は capability (`package email`) にする
+- **Provider 直下に実装ファイルを置かない**: `infrastructure/{provider}/{capability}/` の capability サブディレクトリ配下に配置する。capability が 1 つしかなくても省略しない (`sendgrid/email.go` ではなく `sendgrid/email/email.go`)。理由: (1) capability が後から増えたとき既存ファイル移動が必要になる、(2) `mysql/repository/`, `s3/repository/`, `cognito/repository/`, `skyhook/wifi/` など既存規約との一貫性、(3) package 名が provider 名 (`package sendgrid`) になると capability が暗黙化し import 側で意図が読み取りにくい。package 名は capability (`package email`) にする
 
 ## Layer Dependency Rule
 
