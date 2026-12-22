@@ -38,7 +38,7 @@ schema/proto/rapid/
 
 ## RPC & Message Ordering
 
-**All RPC methods AND their Request/Response message definitions must be ordered as follows:**
+Order RPC methods, and their Request/Response message definitions, as follows (usecase interfaces and gRPC handlers use the same order, so the layers stay consistent):
 
 1. **Get methods** - Single resource retrieval (e.g., `GetStaff`)
 2. **List methods** - Collection retrieval with pagination (e.g., `ListStaffs`)
@@ -75,7 +75,7 @@ service AdminV1Service {
 }
 ```
 
-**Important**: This order applies to **both** the `api.proto` rpc definitions **and** the Request/Response message definitions inside each `api_{resource}.proto`. Within an `api_{resource}.proto`, shared input helper messages (e.g. `LeaseEstimateProductInput`) may sit at the top before the ordered Request/Response blocks.
+This order applies to both the `api.proto` rpc definitions and the Request/Response message definitions inside each `api_{resource}.proto`. Within an `api_{resource}.proto`, shared input helper messages (e.g. `LeaseEstimateProductInput`) may sit at the top before the ordered Request/Response blocks.
 
 **Master / reference RPCs**: read-only RPCs that fetch supporting master/reference data for a feature (e.g. `ListLeaseProducts`, `GetLeasePricingSettings` for lease estimates) are grouped at the **top** of that feature's resource group — before its own Get/List/Create/… — because clients fetch them first to populate inputs. This is the one intentional exception to the per-resource order above.
 
@@ -83,7 +83,7 @@ service AdminV1Service {
 
 ### `api.proto` - Service Definition
 
-- Keep **only** service definitions and HTTP annotations here. Put Request/Response and models into `api_*.proto` / `model_*.proto`.
+- Keep only service definitions and HTTP annotations here. Put Request/Response and models into `api_*.proto` / `model_*.proto`.
 - `api.proto` should import `api_*.proto` and reference their message types in RPC signatures.
 - **API仕様コメントはrpc定義に記述する**。認証要否・処理フロー・サーバー側処理などの仕様はすべて `api.proto` のrpc定義上のコメントに集約する。
 
@@ -193,7 +193,7 @@ message UpdateTenantRequest {
 
 #### Shared Enums Belong in `model_{resource}.proto`
 
-ある enum を **複数の Request メッセージ** で参照する場合 (例: `ListXxx` と `ExportXxxCSV` 両方が同じ `DailyMetricType` を必須フィールドに持つケース)、その enum は `model_{resource}.proto` の **トップレベル** に置く。`ListXxxRequest` の中にネストさせて、別 Request から `ListXxxRequest.SomeEnum` の修飾名で参照するのは禁止。
+ある enum を **複数の Request メッセージ** で参照する場合 (例: `ListXxx` と `ExportXxxCSV` 両方が同じ `DailyMetricType` を必須フィールドに持つケース)、その enum は `model_{resource}.proto` の **トップレベル** に置く。`ListXxxRequest` の中にネストさせて、別 Request から `ListXxxRequest.SomeEnum` の修飾名で参照する形にはしない (理由は下記)。
 
 理由:
 - enum は意味的に「画面表示用 List API の都合」ではなく「ドメイン値型」。`ListXxxRequest` の中に隠れていると、新しい RPC が同じ enum を再利用しづらい。
@@ -343,7 +343,7 @@ message CreateStaffRequest {
 
 ### Partial間の依存ルール
 
-**Partial間では他のPartialを参照しない**のが原則。唯一の例外は**親エンティティ（TenantPartial）**のみ。
+Partial間では他のPartialを参照しないのが原則。唯一の例外は親エンティティ（TenantPartial）。Partial を軽量な参照型に保つためで、Partial が別の Partial を入れ子にすると Preload が深く連鎖し、レスポンスも大きくなる。
 
 親以外のエンティティへの参照は `string {entity}_id` を使用する：
 
@@ -482,7 +482,7 @@ message ListStaffsRequest {
 
 ### SortKey Enum Positioning
 
-**IMPORTANT**: The enum definition must appear **BEFORE** the field that uses it, not after.
+The enum definition appears before the field that uses it, not after. This is a consistency convention only: every proto file reads the same way, with the definition before its use.
 
 ```protobuf
 message ListStaffsRequest {
@@ -490,7 +490,7 @@ message ListStaffsRequest {
   uint64 page = 2;
   uint64 limit = 3;
 
-  // CORRECT - Enum defined BEFORE the field that uses it
+  // CORRECT - Enum defined before the field that uses it
   enum ListStaffsSortKey {
     LIST_STAFFS_SORT_KEY_UNSPECIFIED = 0;
     LIST_STAFFS_SORT_KEY_CREATED_AT_DESC = 1;
@@ -527,7 +527,7 @@ message ListStaffsRequest {
 - **limit**: Default `30` if unspecified (applied in input constructor)
 - **sort_key**: Default `CreatedAtDesc` if unspecified (applied in input constructor)
 
-**Important**: Do NOT use proto3 default values or validation tags. Defaults are handled in the Go input layer constructor.
+Do not use proto3 default values or validation tags. Defaults are applied in the Go input constructor, and validation is done by the input's `Validate()` method.
 
 ## OpenAPI (protoc-gen-openapiv2) Required
 

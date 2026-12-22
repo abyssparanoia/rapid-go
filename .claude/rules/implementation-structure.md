@@ -29,7 +29,7 @@ Out of scope — not interface implementations, so §1 does not apply:
 
 ## 1. No package-level private functions — logic that needs the struct's dependencies is a method
 
-An implementation package must **not** define package-level private (lowercase, receiver-less)
+An implementation package must not define package-level private (lowercase, receiver-less)
 functions that do a step of a public method. The two shapes to reject on sight:
 
 - a function that **takes the struct's dependency as a parameter** (`cli *billing.APIClient`,
@@ -152,9 +152,9 @@ A public method **resolves everything the result needs, then constructs it in a 
 - If a field comes from a second query or API call (e.g. the list response omits the plan name and
   a separate `GetPlan` call provides it), make that call **before** construction and pass the value
   into the constructor / marshaller as a parameter.
-- Do **not** assign model fields after construction (`m.PlanName = …`) in usecase or
+- Do not assign model fields after construction (`m.PlanName = …`) in usecase or
   infrastructure code.
-- Do **not** add `Set{X}` / `Update{X}` methods to a read model fetched from an external system
+- Do not add `Set{X}` / `Update{X}` methods to a read model fetched from an external system
   just to patch it after construction. Those methods are for state transitions of DB-backed
   entities, per `domain-model.md` "State Change Methods".
 

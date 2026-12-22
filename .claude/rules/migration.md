@@ -173,7 +173,7 @@ make migrate.status
 
 ### `hw_` Prefix for Hardware Data Tables
 
-Tables that receive data streamed directly from hardware devices (HW) **MUST** use the `hw_` prefix.
+Tables that receive data streamed directly from hardware devices (HW) use the `hw_` prefix, so hardware-originated data tables can be told apart from application-managed domain tables at a glance.
 
 ```sql
 -- Good - hardware telemetry data table
@@ -190,9 +190,9 @@ This convention makes it easy to identify hardware-originated data tables at a g
 
 ### History / Audit Tables Read as History
 
-Tables (and their domain models/repositories) that store an append-only history/audit trail **MUST**
+Tables (and their domain models/repositories) that store an append-only history/audit trail
 have a name that obviously reads as history — e.g. a `_histories` suffix (`estimate_pdf_histories`,
-`*_audit_logs`). Do not give a history table a name that looks like a primary entity.
+`*_audit_logs`), so readers know it is history and not a surfaced resource. Do not give a history table a name that looks like a primary entity.
 
 ```sql
 -- Good - clearly a history/append-only log

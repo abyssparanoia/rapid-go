@@ -213,7 +213,7 @@ When adding a new env variable, also add it to:
 - `.envrc.tmpl` (with a meaningful dummy/local value, not `""`)
 - `.github/workflows/ci.yml` `env` section (for E2E tests)
 
-**Exceptions** (do NOT use `notEmpty`):
+**Exceptions** (these do not use `notEmpty`):
 - Fields with a meaningful `envDefault` value (e.g. `MIN_LOG_LEVEL` → `"info"`, `DB_LOG_ENABLE` → `"false"`)
 - Local-only override fields that must be unset in production (e.g. `AWS_EMULATOR_HOST`, `AWS_COGNITO_EMULATOR_HOST`). Leave these untagged and document the intent in a comment.
 - Fields where an empty value is a legitimate configured value in some tier (e.g. `DB_PASSWORD` — local TiDB / TiUP Playground uses no root password). Use `required` (not `notEmpty`) and document the intent in a comment.

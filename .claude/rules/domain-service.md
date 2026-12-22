@@ -17,7 +17,7 @@ Use domain services when:
 
 ## No Private Functions / Helpers
 
-Service implementations must **not** define package-level private (lowercase) functions or helper types. Only methods on the service struct itself are allowed.
+Service implementations must not define package-level private (lowercase) functions or helper types. Only methods on the service struct itself are allowed.
 
 Reason: package-level helpers in service files scatter business logic, reduce testability, and bypass the `domain/model` layer. The whole point of having a service is to dispatch to domain models.
 
@@ -230,14 +230,14 @@ type Asset interface {
 
 ### Method Signature Rules
 
-**CRITICAL RULES - Must be followed for all new resource types:**
+Every new resource type follows these signature rules:
 
-1. **Method name**: `BatchSet{Entity}URLs` where `{Entity}` is singular form
+1. **Method name**: `BatchSet{Entity}URLs` where `{Entity}` is singular form. With one naming form, a missing call can be found with grep and in review.
    - ✅ `BatchSetStaffURLs` (Staff → Staffs)
    - ✅ `BatchSetTenantURLs` (Tenant → Tenants)
    - ❌ NOT `BatchSetStaffURL` (missing 's' at end)
 
-2. **Parameter type**: ALWAYS use plural slice type `model.{Entity}s` + `requestTime time.Time`
+2. **Parameter type**: plural slice type `model.{Entity}s` + `requestTime time.Time`. One method then serves both Get (a slice of one) and List without the caller signing URLs one entity at a time, and passing `requestTime` makes every URL in one response expire at the same moment and lets tests use a fixed time.
    - ✅ `tenants model.Tenants, requestTime time.Time` (type alias + time)
    - ✅ `staffs model.Staffs, requestTime time.Time` (type alias + time)
    - ❌ NOT `tenants []*model.Tenant` (use type alias)
@@ -290,7 +290,7 @@ func (s *assetService) BatchSetStaffURLs(
 
 ### Usage in Usecase Layer
 
-**ALWAYS call BatchSet methods when returning entities, even if no asset fields currently exist:**
+Call BatchSet methods when returning entities, even if no asset fields currently exist. When an asset field is added to the entity later, its URL is then populated at every existing call site without editing them; a call site that skipped the call would silently return the entity without the URL.
 
 ```go
 // Single entity - wrap in slice
@@ -298,7 +298,7 @@ staff, err := i.staffRepository.Get(ctx, query)
 if err != nil {
     return nil, err
 }
-// MUST call even if Staff has no image field yet (defensive programming)
+// Call even if Staff has no image field yet, so a field added later gets its URL here too
 if err := i.assetService.BatchSetStaffURLs(ctx, model.Staffs{staff}, param.RequestTime); err != nil {
     return nil, err
 }
@@ -309,7 +309,7 @@ staffs, err := i.staffRepository.List(ctx, query)
 if err != nil {
     return nil, err
 }
-// MUST call even if Staff has no image field yet (defensive programming)
+// Call even if Staff has no image field yet, so a field added later gets its URL here too
 if err := i.assetService.BatchSetStaffURLs(ctx, staffs, param.RequestTime); err != nil {
     return nil, err
 }

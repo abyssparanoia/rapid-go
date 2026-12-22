@@ -29,7 +29,7 @@ internal/infrastructure/grpc/
 
 ## Handler Method Ordering
 
-**All handler methods must be implemented in the following order:**
+Implement handler methods in the following order (the reason follows the example):
 
 1. **Get methods** - Single resource retrieval
 2. **List methods** - Collection retrieval with pagination
@@ -64,7 +64,7 @@ func (h *AdminHandler) SendStaffNotification(ctx context.Context, req *pb.SendSt
 func (h *AdminHandler) DeleteStaff(ctx context.Context, req *pb.DeleteStaffRequest) (*pb.DeleteStaffResponse, error) {...}
 ```
 
-**Important**: This ordering ensures consistency with proto definitions and usecase interfaces.
+This ordering keeps handlers consistent with the proto definitions and usecase interfaces, which use the same order.
 
 ## Handler Structure
 
@@ -88,7 +88,7 @@ func NewHandler(
 
 ### Handlers Must Not Hold Repositories Directly
 
-Handler structs may only depend on `usecase.*Interactor` (and `pb.Unimplemented*Server`). They must NOT take a `repository.*` field — even when the repository call is "just" for authorization context (e.g. resolving a vehicle's `device_group_id` for Layer 3 device-group permission).
+Handler structs may only depend on `usecase.*Interactor` (and `pb.Unimplemented*Server`). They do not take a `repository.*` field — even when the repository call is "just" for authorization context (e.g. resolving a vehicle's `device_group_id` for Layer 3 device-group permission).
 
 Why:
 - Layered architecture: `infrastructure/grpc` is meant to talk to `usecase`, not jump over it into `domain/repository`.
@@ -363,10 +363,10 @@ func ExamplesPartialToPb(models model.Examples) []*pb.ExamplePartial {
 
 #### Preload必須
 
-Partialパターンでは親参照が必須フィールド。レスポンス返却時は必ず`Preload: true`を指定：
+Partialパターンでは親参照が必須フィールドなので、レスポンスを返す取得では`Preload: true`を指定する（指定しないと`ReadonlyReference`が nil のままで親の Partial を組み立てられない）：
 
 ```go
-// REQUIRED - Preload must be true for responses
+// Preload: true so ReadonlyReference is loaded for the parent Partial in the response
 example, err := i.exampleRepository.Get(ctx, repository.GetExampleQuery{
     ID: null.StringFrom(param.ExampleID),
     BaseGetOptions: repository.BaseGetOptions{

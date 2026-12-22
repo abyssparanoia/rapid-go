@@ -44,7 +44,7 @@ Also read for context:
 
 ## 2. Exhaustive Scan
 
-**CRITICAL**: Scan ALL lines of the diff in non-test files. Not just "main changes" — auxiliary code (helpers, logging, utilities) is also in scope.
+Scan every line of the diff in non-test files, not only the main change; auxiliary code (helpers, logging, utilities) is in scope too. Bugs often sit in the incidental lines of a diff, such as a changed condition or a dropped option, and a review that reads only the headline change misses them.
 
 ### Scan Procedure
 

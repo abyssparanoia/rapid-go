@@ -16,49 +16,6 @@ Go-based gRPC API server with HTTP API via gRPC-Gateway.
 | Auth | Firebase Auth, AWS Cognito |
 | Storage | Google Cloud Storage, AWS S3 |
 
-## Directory Structure
-
-```
-├── cmd/app/                    # Entry point
-├── db/
-│   ├── mysql/                  # MySQL migrations & SQLBoiler config
-│   │   ├── migrations/         # Goose migrations
-│   │   └── constants/          # Constant table definitions (YAML)
-│   ├── postgresql/             # PostgreSQL migrations & SQLBoiler config
-│   └── spanner/                # Spanner migrations (wrench)
-├── schema/proto/rapid/         # Protocol Buffers definitions
-│   ├── admin_api/v1/           # Admin API definitions
-│   ├── debug_api/v1/           # Debug API definitions
-│   └── public_api/v1/          # Public API definitions
-├── internal/
-│   ├── domain/                 # Domain layer (pure business logic)
-│   │   ├── model/              # Domain models & entities
-│   │   ├── repository/         # Repository interfaces
-│   │   ├── service/            # Domain services
-│   │   └── errors/             # Domain errors
-│   ├── usecase/                # Application layer
-│   │   ├── input/              # Input DTOs with validation
-│   │   ├── output/             # Output DTOs
-│   │   └── *_impl.go           # Interactor implementations
-│   └── infrastructure/         # Infrastructure layer
-│       ├── mysql/              # MySQL adapter (client, repositories, sqlboiler models)
-│       ├── postgresql/         # PostgreSQL adapter
-│       ├── spanner/            # Spanner adapter
-│       ├── grpc/
-│       │   └── internal/
-│       │       └── handler/    # gRPC handlers by actor
-│       │           ├── admin/  # Admin API handlers
-│       │           ├── debug/  # Debug API handlers
-│       │           └── public/ # Public API handlers
-│       ├── http/               # gRPC-Gateway + HTTP server
-│       ├── cognito/            # AWS Cognito integration
-│       ├── firebase/           # Firebase Auth integration
-│       ├── gcs/                # Google Cloud Storage integration
-│       ├── s3/                 # AWS S3 integration
-│       ├── redis/              # Redis cache integration
-│       └── dependency/         # DI configuration
-```
-
 ## Key Commands
 
 | Command | Description |
@@ -113,28 +70,7 @@ Detailed coding rules are organized by theme in `.claude/rules/`:
 
 Rules are path-scoped: they load only when a matching file is Read/Edited. When creating a new file, Read an existing file of the same category first so the rule loads (see Implementation Preflight).
 
-## Skills
-
-Available automation skills in `.claude/skills/`:
-
-| Skill | Description |
-|-------|-------------|
-| `code-investigation` | Efficient codebase investigation using available tools |
-| `crud-implementation` | Complete workflow overview (references focused skills below) |
-| `add-database-table` | Create migration file and constant tables |
-| `add-domain-entity` | Create domain model, repository interface, and implementation |
-| `add-api-endpoint` | Create usecase, proto definition, and gRPC handler |
-| `review-diff` | Review & auto-fix current branch diff against main/master. Catches AI anti-patterns and rule violations, then fixes them automatically |
-| `adversarial-review` | Adversarially verify a PR or branch diff (lifecycle tracing, empirical output checks, side-effect ordering, mutation gaps). Read-only; can post as a PR review after confirmation. Run `/adversarial-review` or `/adversarial-review 123` |
-| `review-layers` | Build the reading order of a diff review as 7 layers (domain/model → domain/service → usecase → domain i/f with its infrastructure → other infrastructure → tests → generated code). Used for Diffo `layers`, review step proposals, and `review-diff` classification. `scripts/classify_layers.py` does the classification mechanically; the agent writes only each layer's summary / decisions |
-| `fix-review-comments` | Fetch unresolved GitHub PR review comments and auto-fix the code. Run `/fix-review-comments` (current branch PR) or `/fix-review-comments 123` (specific PR) |
-| `create-pull-request` | PR creation guide with branch naming and body templates |
-| `sync-claude-config` | Bidirectionally sync `.claude/` content with the rapid-go template (or a derived project added via `claude --add-dir`); opens a PR in each repo |
-| `rollout-derived-repos` | rapid-go 起点で、登録済みの全派生リポジトリに Go/依存更新と `.claude/` 同期を並列でばら撒き、リポジトリごとに PR を作成して CI まで確認する(`/rollout-derived-repos [deps\|claude] [repo...]`、要 `.claude/derived-repos.local.yaml`) |
-| `sync-rules-from-pr` | Turn PR review comments into `.claude/rules/` update proposals. Run `/sync-rules-from-pr` (current branch PR), `/sync-rules-from-pr 123`, or pass a review comment URL |
-| `audit-rules` | Audit the whole codebase against `.claude/rules/` and auto-fix. Run `/audit-rules` or `/audit-rules domain` |
-| `init-new-repository` | Bootstrap a new project from this template (rename identifiers, choose DB backend) |
-| `create-ao-issue` | Agent Orchestrator 用の GitHub Issue を正しいフォーマットで作成(`/create-ao-issue` で明示起動) |
+## Workflows
 
 **Implementation Workflow**: `add-database-table` → `add-domain-entity` → `add-api-endpoint`
 
@@ -142,7 +78,9 @@ Available automation skills in `.claude/skills/`:
 
 **Post-Review Workflow**: Use `fix-review-comments` to address reviewer feedback, then `sync-rules-from-pr` if the feedback reveals a convention worth codifying
 
-**Investigation Workflow**: Use `code-investigation` before modifying existing code
+**Investigation Workflow**: Use `code-investigation` before changing code in an area not yet read in the session, or when tracing a flow across layers
+
+**Documentation**: Follow the `documentation-guidelines` skill when writing specifications, READMEs, rule and skill files, PR descriptions, commit messages, review replies, and code comments
 
 ## Common Errors & Solutions
 
@@ -163,13 +101,21 @@ Available automation skills in `.claude/skills/`:
 
 ## Implementation Preflight
 
-新規ファイル作成・大きな変更の前に必ず実施:
+新規ファイル作成・大きな変更の前に実施する。Rules は該当ファイルを Read したときにだけ読み込まれるので、Read を省くとそのレイヤーの規約を知らないまま書くことになる:
 
 1. **同カテゴリの既存ファイルを Read する** — 記憶ではなく実物を見てパターンを確認
 2. **該当する `.claude/rules/*.md` を参照する** — 対象レイヤーのルールを確認してから実装
 3. **`internal/pkg/` を検索する** — 新しいユーティリティ定義前に既存実装を確認
 4. **新規パッケージを置く位置に迷ったら `package-placement.md` を確認** — `internal/pkg/` はドメイン非依存のみ、ドメイン依存は `internal/domain/` 配下
 5. **テスト作成時は `testing.md` と `.claude/skills/review-diff/references/ai-antipatterns.md` を参照する**
+
+## Validation
+
+作業中は変更したパッケージのテストだけを実行し、`make lint.go` と全体の `make test` は最後に 1 回実行する。全体テストは時間がかかり、手順ごとに繰り返しても得られる情報が増えないため。再現しにくいバグやマイグレーションのようにリスクの高い変更では、必要なだけ追加で確認する。
+
+## E2E Policy
+
+A PR that adds or changes observable behavior of the service (an API endpoint, a CLI task command, a job, a webhook or other external integration) includes the matching e2e addition or update in the same PR. When the behavior of an existing endpoint changes, update the existing e2e for it. The CI job `e2e-coverage` only checks that every swagger endpoint has a `# @e2e` annotation, so it catches a new endpoint without e2e but cannot see a behavior change to an endpoint that is already annotated. When a PR needs no e2e change (internal refactor, test-only, docs), say so in one line in the PR description. See `docs/e2e/README.md` for how to write the tests.
 
 ## PR Checklist
 
@@ -181,4 +127,5 @@ Before creating a PR, verify:
 - [ ] Proto changes are backward compatible
 - [ ] New interactors registered in `dependency.go`
 - [ ] New handlers added to gRPC server registration
+- [ ] E2E added or updated for added or changed service behavior, or the PR description says why it is not needed (see E2E Policy)
 - [ ] Mocks regenerated if repository interfaces changed

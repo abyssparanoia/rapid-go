@@ -63,19 +63,19 @@ func TestExampleInteractor_Create(t *testing.T) {
 }
 ```
 
-## Usecase interactor tests (MUST)
+## Usecase interactor tests
 
 Tests for `internal/usecase/*_impl.go` interactors are held to these hard requirements. The canonical
 references are `admin_tenant_impl_test.go` and `admin_staff_impl_test.go` — match their shape.
 
-1. **Table-driven only.** Every interactor method's test MUST be a single
+1. **Table-driven only.** Every interactor method's test is a single
    `Test{Receiver}_{Method}` using `tests := map[string]testcaseFunc{...}` + a
    `for name, tc := range tests { t.Run(name, ...) }` loop. Flat sequential tests (a `Test*` function
-   that calls the interactor directly with no `map[string]testcaseFunc`) are **prohibited** — every case,
-   including error cases, lives in the one table. (See ai-antipatterns **#3**.)
-2. **Test data from the factory only.** All fixtures MUST come from `factory.NewFactory()`. When you need
-   a new entity, or a **computed/derived value** (a `*Calculation`, box-faces set, etc.), **extend the
-   factory** — never inline `&model.X{...}` literals and never add a package-level
+   that calls the interactor directly with no `map[string]testcaseFunc`) are not used — every case,
+   including error cases, lives in the one table. A new case is then one entry, a reviewer can compare the cases side by side to see what is covered, and the test-reviewer checks assume this shape. (See ai-antipatterns **#3**.)
+2. **Test data from the factory only.** All fixtures come from `factory.NewFactory()`, which keeps related entities consistent with each other (e.g. `Staff.TenantID` matching `Tenant.ID`) across tests. When you need
+   a new entity, or a **computed/derived value** (a `*Calculation`, box-faces set, etc.), extend the
+   factory instead of inlining `&model.X{...}` literals or adding a package-level
    `func newThing(...)`/`func thingCalculation(...)` helper in the test file. (See ai-antipatterns
    **#6** and **#42**.) Use `factory.CloneValue` for an independent copy.
 3. **No package-level funcs in test files.** Only `func Test*` is allowed at package level; any helper is
@@ -230,7 +230,7 @@ func(t *testing.T) (args, usecase, want) {
 
 ## Strict Mock Expectations Pattern (gomock.Any() Rules)
 
-**CRITICAL RULE**: `gomock.Any()` is ONLY allowed for `context.Context` parameters (typically the first parameter). All other parameters MUST use exact object matching.
+`gomock.Any()` is used only for `context.Context` parameters (typically the first parameter). All other parameters use exact object matching, so a wrong field value fails the test instead of passing unnoticed (see "Why This Pattern" below).
 
 ### Reference Pattern
 
@@ -241,8 +241,8 @@ See `internal/usecase/admin_tenant_impl_test.go` as the canonical correct exampl
 ```go
 // Repository Get - Exact query struct
 mockTenantRepo.EXPECT().
-    Get(gomock.Any(),  // ONLY context uses gomock.Any()
-        repository.GetTenantQuery{  // EXACT struct matching
+    Get(gomock.Any(),  // only context uses gomock.Any()
+        repository.GetTenantQuery{  // exact struct matching
             ID: null.StringFrom(tenant.ID),
             BaseGetOptions: repository.BaseGetOptions{
                 OrFail:  true,
@@ -254,7 +254,7 @@ mockTenantRepo.EXPECT().
 // Repository List - Exact query struct with all fields
 mockStaffRepo.EXPECT().
     List(
-        gomock.Any(),  // ONLY context
+        gomock.Any(),  // only context
         repository.ListStaffQuery{
             TenantID: null.StringFrom(tenant.ID),
             BaseListOptions: repository.BaseListOptions{
@@ -282,7 +282,7 @@ mockStaffService.EXPECT().
 
 // Asset Service - Exact model slice + gomock.Any() for requestTime
 mockAssetService.EXPECT().
-    BatchSetStaffURLs(gomock.Any(), model.Staffs{staff}, gomock.Any()).  // EXACT model slice, Any for time
+    BatchSetStaffURLs(gomock.Any(), model.Staffs{staff}, gomock.Any()).  // exact model slice, Any for time
     Return(nil)
 
 // Repository Create/Update - Exact domain object

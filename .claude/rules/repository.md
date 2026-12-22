@@ -81,7 +81,7 @@ type ListStaffQuery struct {
 
 ### SortKey in List Queries (Unified Specification)
 
-**All List queries must include a SortKey field** using `nullable.Type[model.XXXSortKey]`:
+List queries include a SortKey field using `nullable.Type[model.XXXSortKey]`, because every List accepts a SortKey and defaults to `CreatedAtDesc`, which is the unified specification for list operations (see `usecase-interactor.md`):
 
 ```go
 type ListTenantsQuery struct {
@@ -98,7 +98,7 @@ type ListStaffsQuery struct {
 
 **Key points:**
 
-- SortKey is **always** `nullable.Type[model.XXXSortKey]` in repository queries
+- SortKey is `nullable.Type[model.XXXSortKey]` in every repository query
 - Input layer resolves nullable to non-nullable with default (`CreatedAtDesc`)
 - Repository implementation checks `query.SortKey.Valid && query.SortKey.Value().Valid()` before applying sort
 
@@ -268,7 +268,7 @@ func (r *example) Get(ctx context.Context, query repository.GetExampleQuery) (*m
 
 ### List Method Pattern
 
-**IMPORTANT**: Sorting must be applied **BEFORE** pagination for correct SQL semantics.
+Sorting is applied before pagination, for correct SQL semantics.
 
 #### MySQL Implementation
 
@@ -276,7 +276,7 @@ func (r *example) Get(ctx context.Context, query repository.GetExampleQuery) (*m
 func (r *example) List(ctx context.Context, query repository.ListExamplesQuery) (model.Examples, error) {
     mods := r.buildListQuery(query)
 
-    // Sorting (BEFORE pagination)
+    // Sorting (before pagination)
     if query.SortKey.Valid && query.SortKey.Value().Valid() {
         switch query.SortKey.Value() {
         case model.ExampleSortKeyCreatedAtDesc:
@@ -292,7 +292,7 @@ func (r *example) List(ctx context.Context, query repository.ListExamplesQuery) 
         }
     }
 
-    // Pagination (AFTER sorting)
+    // Pagination (after sorting)
     if query.Page.Valid && query.Limit.Valid {
         mods = append(mods,
             qm.Limit(int(query.Limit.Uint64)),
@@ -332,8 +332,8 @@ PostgreSQL uses double quotes instead of backticks for identifiers. Always refer
 func (r *example) List(ctx context.Context, query repository.ListExamplesQuery) (model.Examples, error) {
     mods := r.buildListQuery(query)
 
-    // Sorting (BEFORE pagination)
-    // IMPORTANT: Use dbmodel column constants, never hardcode string literals
+    // Sorting (before pagination)
+    // dbmodel column constants instead of string literals, so a renamed column fails the build
     if query.SortKey.Valid && query.SortKey.Value().Valid() {
         switch query.SortKey.Value() {
         case model.ExampleSortKeyCreatedAtDesc:
@@ -349,7 +349,7 @@ func (r *example) List(ctx context.Context, query repository.ListExamplesQuery) 
         }
     }
 
-    // Pagination (AFTER sorting)
+    // Pagination (after sorting)
     if query.Page.Valid && query.Limit.Valid {
         mods = append(mods,
             qm.Limit(int(query.Limit.Uint64)),
@@ -380,7 +380,7 @@ func (r *example) List(ctx context.Context, query repository.ListExamplesQuery) 
 
 #### Column Name References — Use Generated Constants
 
-When passing raw column name strings to `qm.OrderBy` / `qm.Where`, **always reference the SQLBoiler-generated `dbmodel.{Entity}Columns` constants** instead of hardcoding the column name.
+When passing raw column name strings to `qm.OrderBy` / `qm.Where`, reference the SQLBoiler-generated `dbmodel.{Entity}Columns` constants instead of hardcoding the column name, for the reasons below.
 
 Why:
 - If the column is renamed or removed, hardcoded strings fail silently — only constant references surface as a build error.
@@ -415,7 +415,7 @@ Prefer the typed builder API (`dbmodel.{Entity}Where.{Field}.EQ(...)`, `.GT(...)
 
 #### Unknown SortKey Handling
 
-**IMPORTANT**: Always return an error for Unknown SortKey values. Do not silently skip sorting.
+Return an error for Unknown SortKey values instead of silently skipping sorting. The `exhaustive` linter requires the switch to list every SortKey constant, so the `Unknown` case has to be written, and the same linter reports a newly added SortKey that is missing from the switch. The `query.SortKey.Value().Valid()` check around the switch keeps `Unknown` from reaching this case. If that check is ever changed, the error makes the request fail, while an empty case would return rows in the default order with no sign of the problem.
 
 ```go
 case model.ExampleSortKeyUnknown:
@@ -441,15 +441,15 @@ func (r *example) addPreload(mods []qm.QueryMod) []qm.QueryMod {
 
 ### Owned Children vs Reference Relations — Unconditional Preload
 
-`Preload bool` in `BaseGetOptions` / `BaseListOptions` controls loading of **reference** relations (e.g., `ReadonlyReference.Tenant`). It does NOT apply to **fully-owned child entities**.
+`Preload bool` in `BaseGetOptions` / `BaseListOptions` controls loading of **reference** relations (e.g., `ReadonlyReference.Tenant`). It does not apply to **fully-owned child entities**.
 
 | Relation Type | Load Condition | Example |
 |---|---|---|
 | Reference (lookup) | Conditional — only when `Preload: true` | `InvoiceRels.Organization` |
-| Owned 1:N child | **Unconditional — always load** | `InvoiceRels.InvoiceItems` |
-| Owned 1:1 child | **Unconditional — always load** | `InvoiceRels.InvoiceStripe` |
+| Owned 1:N child | Unconditional — always load | `InvoiceRels.InvoiceItems` |
+| Owned 1:1 child | Unconditional — always load | `InvoiceRels.InvoiceStripe` |
 
-**Fully-owned children** (entities that cannot exist without their parent and are part of the same aggregate) **must always be loaded** regardless of the `Preload` flag. Never use a boolean parameter to gate their loading:
+**Fully-owned children** (entities that cannot exist without their parent and are part of the same aggregate) are loaded regardless of the `Preload` flag, because they are part of the parent's aggregate; loading them conditionally leaves the domain model incomplete and leads to nil-dereference bugs. Do not use a boolean parameter to gate their loading:
 
 ```go
 // BAD - conditional preload of owned child
@@ -503,7 +503,7 @@ func ExampleToModel(e *dbmodel.Example) *model.Example {
 
 ### ReadonlyReference Marshalling Rules
 
-**IMPORTANT**: When populating `ReadonlyReference`, the related entity's own `ReadonlyReference` must remain `nil`.
+When populating `ReadonlyReference`, leave the related entity's own `ReadonlyReference` as `nil` (see "Why no recursive ReadonlyReference" below).
 
 ```go
 // Correct - Related entity's ReadonlyReference is nil
@@ -575,7 +575,7 @@ func InvitationToModel(i *dbmodel.Invitation) *model.Invitation {
 
 ### Struct Literal Return Rule
 
-All conversion functions must return the struct using a struct literal with all fields explicitly listed. Do **not** initialize an empty struct and then assign fields one by one.
+All conversion functions must return the struct using a struct literal with all fields explicitly listed. Do not initialize an empty struct and then assign fields one by one.
 
 ```go
 // GOOD - struct literal return

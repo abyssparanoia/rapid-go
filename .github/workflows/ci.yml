@@ -184,6 +184,19 @@ jobs:
           echo "PostgreSQL failed to start"
           exit 1
 
+      - name: Wait for MySQL
+        run: |
+          for i in $(seq 1 30); do
+            if mysql -h 127.0.0.1 -P 3306 -u root -p"$DB_PASSWORD" -e 'SELECT 1' "$DB_DATABASE" >/dev/null 2>&1; then
+              echo "MySQL is ready"
+              exit 0
+            fi
+            echo "Waiting for MySQL... ($i/30)"
+            sleep 2
+          done
+          echo "MySQL failed to start"
+          exit 1
+
       - name: Initialize S3 buckets
         run: |
           for i in $(seq 1 30); do

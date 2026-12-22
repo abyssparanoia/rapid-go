@@ -82,7 +82,7 @@ var (
 
 ## Error Code Ordering Rules
 
-**All error definitions in `errors.go` MUST be sorted in ascending numerical order by error code.**
+Error definitions in `errors.go` are sorted in ascending numerical order by error code, so the next free number is visible at the end of the block and a duplicated number stands out in the diff.
 
 - Error code groups must appear in group number order (E2001xx before E2002xx before E2003xx, etc.)
 - Within a group, definitions must be in sequence order (E200101 before E200102)
