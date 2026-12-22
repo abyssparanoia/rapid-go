@@ -415,7 +415,7 @@ Prefer the typed builder API (`dbmodel.{Entity}Where.{Field}.EQ(...)`, `.GT(...)
 
 #### Unknown SortKey Handling
 
-Return an error for Unknown SortKey values instead of silently skipping sorting.
+Return an error for Unknown SortKey values instead of silently skipping sorting. The `exhaustive` linter requires the switch to list every SortKey constant, so the `Unknown` case has to be written, and the same linter reports a newly added SortKey that is missing from the switch. The `query.SortKey.Value().Valid()` check around the switch keeps `Unknown` from reaching this case. If that check is ever changed, the error makes the request fail, while an empty case would return rows in the default order with no sign of the problem.
 
 ```go
 case model.ExampleSortKeyUnknown:
