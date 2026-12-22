@@ -343,7 +343,7 @@ message CreateStaffRequest {
 
 ### Partial間の依存ルール
 
-Partial間では他のPartialを参照しないのが原則。唯一の例外は親エンティティ（TenantPartial）。
+Partial間では他のPartialを参照しないのが原則。唯一の例外は親エンティティ（TenantPartial）。Partial を軽量な参照型に保つためで、Partial が別の Partial を入れ子にすると Preload が深く連鎖し、レスポンスも大きくなる。
 
 親以外のエンティティへの参照は `string {entity}_id` を使用する：
 
@@ -482,7 +482,7 @@ message ListStaffsRequest {
 
 ### SortKey Enum Positioning
 
-The enum definition appears before the field that uses it, not after.
+The enum definition appears before the field that uses it, not after. This is a consistency convention only: every proto file reads the same way, with the definition before its use.
 
 ```protobuf
 message ListStaffsRequest {

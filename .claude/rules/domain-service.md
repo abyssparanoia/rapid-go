@@ -232,12 +232,12 @@ type Asset interface {
 
 Every new resource type follows these signature rules:
 
-1. **Method name**: `BatchSet{Entity}URLs` where `{Entity}` is singular form
+1. **Method name**: `BatchSet{Entity}URLs` where `{Entity}` is singular form. With one naming form, a missing call can be found with grep and in review.
    - ✅ `BatchSetStaffURLs` (Staff → Staffs)
    - ✅ `BatchSetTenantURLs` (Tenant → Tenants)
    - ❌ NOT `BatchSetStaffURL` (missing 's' at end)
 
-2. **Parameter type**: plural slice type `model.{Entity}s` + `requestTime time.Time`
+2. **Parameter type**: plural slice type `model.{Entity}s` + `requestTime time.Time`. One method then serves both Get (a slice of one) and List without the caller signing URLs one entity at a time, and passing `requestTime` makes every URL in one response expire at the same moment and lets tests use a fixed time.
    - ✅ `tenants model.Tenants, requestTime time.Time` (type alias + time)
    - ✅ `staffs model.Staffs, requestTime time.Time` (type alias + time)
    - ❌ NOT `tenants []*model.Tenant` (use type alias)

@@ -72,7 +72,7 @@ references are `admin_tenant_impl_test.go` and `admin_staff_impl_test.go` — ma
    `Test{Receiver}_{Method}` using `tests := map[string]testcaseFunc{...}` + a
    `for name, tc := range tests { t.Run(name, ...) }` loop. Flat sequential tests (a `Test*` function
    that calls the interactor directly with no `map[string]testcaseFunc`) are not used — every case,
-   including error cases, lives in the one table. (See ai-antipatterns **#3**.)
+   including error cases, lives in the one table. A new case is then one entry, a reviewer can compare the cases side by side to see what is covered, and the test-reviewer checks assume this shape. (See ai-antipatterns **#3**.)
 2. **Test data from the factory only.** All fixtures come from `factory.NewFactory()`, which keeps related entities consistent with each other (e.g. `Staff.TenantID` matching `Tenant.ID`) across tests. When you need
    a new entity, or a **computed/derived value** (a `*Calculation`, box-faces set, etc.), extend the
    factory instead of inlining `&model.X{...}` literals or adding a package-level

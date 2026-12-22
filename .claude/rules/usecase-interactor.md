@@ -90,7 +90,7 @@ func (i *adminStaffInteractor) Create(ctx context.Context, param *input.AdminCre
 
 ## Unit Testing Requirement
 
-Every usecase interactor implementation has corresponding unit tests. The test shape is specified in `testing.md` ("Usecase interactor tests").
+Every usecase interactor implementation has corresponding unit tests. The interactor holds the business flow (authorization checks, the order of operations inside the transaction, and calls to external services), and a mistake there would otherwise be found only by e2e. The test shape is specified in `testing.md` ("Usecase interactor tests").
 
 ### Test File Structure
 
@@ -397,7 +397,7 @@ func (p *TenantListVehicleLocationHistories) Validate() error {
 
 #### Date format constants
 
-時刻フォーマット文字列は標準ライブラリ定数 (`time.DateOnly`, `time.RFC3339`, `time.DateTime` など) を使い、`"2006-01-02"` のようなマジックリテラルは書かない。
+時刻フォーマット文字列は標準ライブラリ定数 (`time.DateOnly`, `time.RFC3339`, `time.DateTime` など) を使い、`"2006-01-02"` のようなマジックリテラルは書かない。手書きのレイアウト文字列は打ち間違えてもコンパイルが通り、エラーにならないまま誤った整形や解析をするため。
 
 ```go
 // GOOD - constructor 内で引数 string をパース
