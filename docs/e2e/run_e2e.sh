@@ -91,6 +91,9 @@ main() {
     create_admin
     get_admin_token
 
+    # Phase 2b: CLI Task Commands (requires the server and the admin setup)
+    test_cli_create_root_admin
+
     # Phase 3: Admin Tenant CRUD
     test_admin_list_tenants
     create_tenant

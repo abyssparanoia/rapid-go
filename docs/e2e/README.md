@@ -12,6 +12,7 @@ docs/e2e/
 ├── tests/
 │   ├── health.sh           # Prerequisites & health check
 │   ├── admin_setup.sh      # Admin creation + token retrieval
+│   ├── cli_create_root_admin.sh  # CLI task command: create-root-admin
 │   ├── admin_tenant.sh     # Admin tenant CRUD
 │   ├── admin_staff.sh      # Admin staff CRUD
 │   ├── staff_me.sh         # Staff me/tenant APIs
@@ -126,6 +127,25 @@ Add the function call to the appropriate phase in `main()` in `run_e2e.sh`.
 ```bash
 make e2e.cover
 ```
+
+## Adding Tests for CLI Task Commands
+
+A CLI task command (`"$CLI_PATH" task <command>`) is tested by running the built binary from a test function in `tests/`. `tests/cli_create_root_admin.sh` is the example to copy: it tests `task create-root-admin`.
+
+1. Create `tests/cli_<command>.sh` with a function `test_cli_<command>`. The function calls `"$CLI_PATH" task <command>` with the flags under test and captures the exit code without `|| true`, so that a failing command fails the test. A task command panics on error, which shows up as a non-zero exit code.
+2. Check the exit code, then the output the command promises (for `create-root-admin`, the `AdminID:`, `AuthUID:` and `Password:` lines).
+3. Check the resulting state through the API. For `create-root-admin`, the test signs in with the printed credentials through the debug ID-token endpoint. Query the database with `run_psql` only when no API shows the state.
+4. Add a failure case when the command has one, such as running it again with the same input and expecting a non-zero exit code.
+5. Use values that no other test uses (derive them from `TEST_ID`), and keep the results in `local` variables so that shared state such as `ADMIN_TOKEN` is not overwritten.
+6. Register the function in `main()` in `run_e2e.sh`, in the phase where its prerequisites exist. `create-root-admin` needs the running server for the sign-in, so it runs right after the admin setup phase.
+
+`make e2e.cover` does not check task commands. Nothing fails when a command has no test, so adding the test and registering it in `run_e2e.sh` are done by hand and checked in review.
+
+The CI `e2e` job builds the binary on the runner, and the binary inherits the job's environment. A command that needs environment variables beyond those already set in the `e2e` job in `.github/workflows/ci.yml` needs them added there.
+
+## Testing Jobs, Workers and Webhooks
+
+This template has no jobs, workers or webhooks, so there is no example. When a project adds one, its e2e test triggers the work (for example by calling the endpoint that enqueues a job, or by posting a webhook request), runs the processing step synchronously inside the test (the local stand-in for the batch runner or the queue consumer), and asserts on the resulting state through the API or the database. A test that only checks that the process starts or does not panic is not coverage for a behavior change.
 
 ## Troubleshooting
 
