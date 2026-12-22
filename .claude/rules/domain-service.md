@@ -316,6 +316,14 @@ if err := i.assetService.BatchSetStaffURLs(ctx, staffs, param.RequestTime); err 
 return output.NewAdminListStaffs(staffs, pagination), nil
 ```
 
+### Storing Server-Generated Files
+
+A file the server generates itself, such as an export or a report, is saved with `Asset.Store`. `Store` takes the body as an `io.Reader` in `AssetStoreParam.Body`, signs the download URL, writes the object, and records the asset path in the asset path cache, in that order. It does not close `Body`.
+
+When the producer writes to an `io.Writer` (for example `encoding/csv.Writer`), adapt it with `internal/pkg/pipe.NewReader` and close the returned reader in the caller.
+
+The asset type to define, the expiry of the returned URL, and when to persist `Path` instead of handing out `DownloadURL` are described in the "Server-generated files" section of `object-storage-paths.md`.
+
 ### When to Add New BatchSet Methods
 
 Add a new `BatchSet{Entity}URLs` method when:

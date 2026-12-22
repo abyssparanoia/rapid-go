@@ -431,6 +431,8 @@ func (m AssetType) IsPublic() bool {
 - Add `New{Type}(str string)` constructor for parsing
 - Add helper methods for type-specific checks when useful
 
+`AssetType.Uploadable()` reports whether a client may request a presigned upload URL for the type; the admin and staff asset inputs reject the request when it returns false. Types the server generates and stores itself, such as `AssetTypeCSVExport`, return false.
+
 ## Sort Key Types
 
 All List operations have a corresponding SortKey type for ordering results. This is a **unified specification** across the codebase.
