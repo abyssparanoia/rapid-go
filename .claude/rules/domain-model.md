@@ -44,7 +44,7 @@ type Example struct {
 - **Optional primitives & time → `null/v8`, NOT `nullable.Type[T]`.** Use `null.Int64`,
   `null.Bool`, `null.Float64`, `null.Time`, `null.String` for optional primitive/time fields
   (struct fields, `Update` method params, repository query filters, input DTOs). `nullable.Type[T]`
-  (`internal/pkg/nullable`) is **only** for custom types that `null/v8` cannot represent — domain
+  (`internal/pkg/nullable`) is only for custom types that `null/v8` cannot represent — domain
   enums (e.g. `model.EstimateStatus`), domain structs, and `civil.Date`. There is a `null/v8` type
   for every primitive, so `nullable.Type[int64/bool/float64/time.Time/string]` is always wrong.
 
@@ -103,6 +103,18 @@ type Example struct {
 |-------------------|-----------------|---------------|----------------|
 | Reference data (lookup) | `ReadonlyReference` | Optional (via `Preload`) | Never written together |
 | Owned child entities | Direct field | Always loaded | Written together with parent |
+
+#### Every foreign-key column has a matching reference
+
+A model with a column that has a database foreign key to another entity (usually named `<x>_id`) carries the matching reference in `ReadonlyReference`: `*T` when the column is `NOT NULL`, `nullable.Type[T]` when it is nullable (see the field type rules below). `tenant_id` is included (e.g. `Staff.TenantID` → `ReadonlyReference.Tenant *Tenant`). Add the reference even when the current API returns only the ID. Models with a foreign key but no matching reference have led callers to leave out `Preload`, and have let a `Get`/`List` that silently ignores `Preload: true` go unnoticed.
+
+The following are exempt:
+
+- Foreign keys to enum/constant tables (e.g. `staffs.role` → `staff_roles`)
+- An owned child's key to its parent, since the child is a direct field of the parent and always loaded with it (e.g. `tenant_tags.tenant_id`, with `TenantTag` held in `Tenant.Tags`)
+- Columns that have no foreign key yet because the target table does not exist
+
+When a later change adds that target table and its foreign key, add the reference in the same change.
 
 #### Field type inside `ReadonlyReference`
 
@@ -200,7 +212,7 @@ type Order struct {
 ### Rules for ReadonlyReference
 
 1. **ReadonlyReference within ReadonlyReference is always nil**
-   - When loading related entities, do NOT recursively load their ReadonlyReferences
+   - When loading related entities, do not recursively load their ReadonlyReferences
    - This prevents circular dependencies and excessive data loading
 
 ```go
@@ -264,9 +276,9 @@ example, _ := repo.Get(ctx, GetExampleQuery{
 | `TenantID string` | Protoには露出しない（内部用） |
 | `ReadonlyReference.Tenant` | `TenantPartial tenant`（必須フィールド） |
 
-**重要**:
+`TenantPartial tenant` はレスポンスの必須フィールドなので:
 - Partialパターンでは`ReadonlyReference.Tenant`が常にロードされている必要があります
-- Repository queryで`Preload: true`を必ず指定してください
+- Repository queryで`Preload: true`を指定してください（指定しないと`ReadonlyReference`は nil のままです）
 - gRPC marshallerで`TenantPartialToPB(m.ReadonlyReference.Tenant)`を使用して変換
 
 ```go
@@ -466,7 +478,7 @@ func (k ExampleSortKey) Valid() bool {
 
 ### Default Value
 
-The default sort key is **always** `CreatedAtDesc`. This default is applied in the input layer constructor, not in the domain model.
+The default sort key is `CreatedAtDesc`. This default is applied in the input layer constructor, not in the domain model.
 
 ## Method Naming Convention
 
@@ -482,7 +494,7 @@ All mutating methods on domain models follow a strict naming scheme based on **s
 
 ### Return the Receiver
 
-**All mutating methods must return the receiver** (`*Entity`), and `(*Entity, error)` when they also validate a precondition. This enables chaining and ensures a consistent shape across the codebase.
+Mutating methods return the receiver (`*Entity`), and `(*Entity, error)` when they also validate a precondition. This enables chaining and ensures a consistent shape across the codebase.
 
 ```go
 // Good - returns receiver
@@ -502,7 +514,7 @@ func (m *PaymentMethod) UpdateCreditCardDetails(...) (*PaymentMethod, error) {
 }
 ```
 
-Void mutators (`func (m *Entity) Mutate(...)`) are **forbidden** on domain models.
+Void mutators (`func (m *Entity) Mutate(...)`) are not used on domain models, for the same reason.
 
 ### Validate Inside the Method
 
@@ -524,7 +536,7 @@ Common predicates: `IsDraft() bool`, `HasPaymentMethod(id string) bool`, `IsHost
 
 ## State Change Methods (Domain Logic First)
 
-**IMPORTANT**: All state changes MUST be performed through domain model methods, not direct field assignment in usecase layer.
+State changes are performed through domain model methods, not direct field assignment in the usecase layer, for the reasons in "Why Domain Methods" below.
 
 ### Why Domain Methods
 

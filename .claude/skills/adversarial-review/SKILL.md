@@ -64,7 +64,7 @@ Do **not** run `go build`, `go vet`, `go test ./...`, `make`, or `gh pr checks`,
 - **英文法**: grammar in comments and error messages.
 
 ### テスト
-- **E2E**: asserts only HTTP status where the API claims a DB/object state change; scripts relying on `source` order.
+- **E2E**: asserts only HTTP status where the API claims a DB/object state change; the behavior of an existing endpoint, command, or job changed and no e2e was added or updated, or a new CLI task command, job, or webhook was added with no e2e; scripts relying on `source` order.
 - **Mutation** (main test item): plausible bad edits that stay green — swallowed error path, swapped side-effect order, removed early return, signing/format option dropped (digest, detached signature, embedded cert). Phrase as "〇〇 に変えても検出されない" + the test to add.
 
 ### 機能・性能

@@ -15,7 +15,7 @@ paths:
 
 ## Method Ordering
 
-**All interface methods must be defined in the following order:**
+Define all interface methods in the following order, the same order the proto definitions and gRPC handlers use, so the layers stay consistent:
 
 1. **Get methods** - Single resource retrieval
 2. **List methods** - Collection retrieval with pagination
@@ -52,11 +52,11 @@ type AdminStaffInteractor interface {
 }
 ```
 
-**Implementation file methods must follow the same order.**
+Implementation file methods follow the same order.
 
 ## No Private Methods
 
-Interactor implementations must **not** define private methods. Only public interface methods are implemented.
+Interactor implementations must not define private methods. Only public interface methods are implemented.
 
 Private helpers scatter business logic inside the usecase layer and reduce testability. Move logic to the right place instead:
 
@@ -90,7 +90,7 @@ func (i *adminStaffInteractor) Create(ctx context.Context, param *input.AdminCre
 
 ## Unit Testing Requirement
 
-**ALL usecase interactor implementations MUST have corresponding unit tests.**
+Every usecase interactor implementation has corresponding unit tests. The interactor holds the business flow (authorization checks, the order of operations inside the transaction, and calls to external services), and a mistake there would otherwise be found only by e2e. The test shape is specified in `testing.md` ("Usecase interactor tests").
 
 ### Test File Structure
 
@@ -397,7 +397,7 @@ func (p *TenantListVehicleLocationHistories) Validate() error {
 
 #### Date format constants
 
-時刻フォーマット文字列は **必ず標準ライブラリ定数 (`time.DateOnly`, `time.RFC3339`, `time.DateTime` など) を使う**。`"2006-01-02"` のようなマジックリテラルは禁止。
+時刻フォーマット文字列は標準ライブラリ定数 (`time.DateOnly`, `time.RFC3339`, `time.DateTime` など) を使い、`"2006-01-02"` のようなマジックリテラルは書かない。手書きのレイアウト文字列は打ち間違えてもコンパイルが通り、エラーにならないまま誤った整形や解析をするため。
 
 ```go
 // GOOD - constructor 内で引数 string をパース
@@ -510,7 +510,7 @@ func (i *adminExampleInteractor) Get(
 
 ### List with Pagination & SortKey (Unified Specification)
 
-**IMPORTANT**: All List operations MUST include SortKey support. This is a unified specification across the codebase.
+List operations include SortKey support: every List accepts a SortKey and defaults to `CreatedAtDesc`, which is the unified specification for list operations across the codebase.
 
 ```go
 func (i *adminExampleInteractor) List(
@@ -528,7 +528,7 @@ func (i *adminExampleInteractor) List(
             Limit:   null.Uint64From(param.Limit),
             Preload: true,
         },
-        SortKey: nullable.TypeFrom(param.SortKey),  // REQUIRED - Always include
+        SortKey: nullable.TypeFrom(param.SortKey),  // every List passes SortKey (unified specification above)
     }
 
     // Optional filters
@@ -653,11 +653,11 @@ func (i *adminExampleInteractor) Delete(
 
 ## Return Pattern Best Practices (Defensive Programming)
 
-**IMPORTANT**: When returning entities, apply the following patterns **even if there are currently no targets**. This is defensive programming to prevent omissions when relations or asset fields are added later.
+When returning entities, apply the following patterns even if there are currently no targets. When a relation or an asset field is added to the entity later, every existing call site then returns it without being edited; a call site that skipped the pattern would silently return the entity without the new relation or without its URLs.
 
 ### Always Enable Preload for Returned Entities
 
-**Always** set `Preload: true`. Always set it even if ReadonlyReference is currently empty.
+Set `Preload: true` on the query that loads a returned entity, even if ReadonlyReference is currently empty.
 
 ```go
 // Good - Set Preload: true even if no relations exist currently
@@ -684,9 +684,9 @@ examples, err := i.exampleRepository.List(ctx, repository.ListExamplesQuery{
 
 ### Always Apply Asset Service Processing
 
-**Always** call `BatchSet{Entity}URLs`. Always call it even if the entity currently has no asset fields (such as profile images).
+Call `BatchSet{Entity}URLs` for a returned entity even if it currently has no asset fields (such as profile images), so URLs for asset fields added later are populated without touching the call site.
 
-**No exceptions for masters or singletons.** This applies to **every** resource-returning method —
+Masters and singletons are not exceptions. This applies to every resource-returning method —
 including master/lookup `List`s (e.g. `LeaseProduct`, `Fabric`) and singleton `Get`s (e.g.
 `LeasePricingSettings`) that have no asset field and no `ReadonlyReference` today. Each returned type
 still needs its own `BatchSet{Entity}URLs` (a defensive no-op loop) on `service.Asset`, the query
@@ -931,10 +931,10 @@ if param.Role.Valid {
 
 When update methods accept optional asset fields (e.g., `ImageAssetID`), follow these critical patterns to avoid bugs:
 
-### Critical Rules
+### Rules
 
-1. **Validate assets INSIDE transaction** - Not before
-2. **Use `var imagePath null.String`** - NOT `var imagePath string`
+1. **Validate assets inside the transaction** - Not before
+2. **Use `var imagePath null.String`** - not `var imagePath string` (see "Why This Matters" below)
 3. **Only set when provided** - `imagePath = null.StringFrom(path)` only in the `if` block
 
 ### Correct Pattern
@@ -961,7 +961,7 @@ func (i *staffMeInteractor) Update(
         }
 
         // Validate asset if provided (INSIDE transaction)
-        var imagePath null.String  // IMPORTANT: null.String, not string
+        var imagePath null.String  // null.String, not string: the zero value {Valid: false} leaves ImagePath unchanged
         if param.ImageAssetID.Valid {
             authContext := model.NewStaffAssetAuthContext(param.StaffID)
             path, err := i.assetService.GetWithValidate(ctx, model.AssetTypeUserImage, param.ImageAssetID.String, authContext)
@@ -1021,7 +1021,7 @@ staff.Update(param.DisplayName, nullable.Type[model.StaffRole]{}, null.StringFro
 
 ## Domain Method Usage (Domain Logic First)
 
-**IMPORTANT**: All domain model operations (creation and state changes) MUST use domain model constructors and methods. Never directly initialize structs or assign fields in the usecase layer.
+Domain model operations (creation and state changes) in the usecase layer go through domain model constructors and methods, not direct struct initialization or field assignment. Constructors encapsulate ID generation, default values and required fields, and methods hold the validation and state transitions (see `domain-model.md` "Why Domain Methods"); bypassing them skips those guarantees and breaks silently when new fields are added to the model.
 
 ### Creation: Use Constructors
 

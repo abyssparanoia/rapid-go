@@ -21,7 +21,7 @@ External Service → HTTP Server → Custom HTTP Handler → Internal gRPC → g
                                  (Parse request)       (localhost:50051)  (Business logic)
 ```
 
-**Key Principle**: HTTP layer should NOT call usecase directly. Always route through internal gRPC endpoint to maintain architectural consistency.
+**Key Principle**: The HTTP layer does not call the usecase directly. It routes through the internal gRPC endpoint to maintain architectural consistency.
 
 ## Directory Structure
 
@@ -444,7 +444,7 @@ if err = grpcGateway.HandlePath(
 
 ### Always Use `ForUpdate: true` Inside RWTx
 
-All repository `Get` calls inside a webhook `RWTx` handler **must** use `ForUpdate: true`. This prevents duplicate processing when multiple webhook events arrive for the same entity concurrently.
+All repository `Get` calls inside a webhook `RWTx` handler use `ForUpdate: true`. This prevents duplicate processing when multiple webhook events arrive for the same entity concurrently.
 
 ```go
 func (i *webhookInteractor) ReceiveSomeEvent(ctx context.Context, param *input.WebhookSomeEvent) error {
@@ -453,7 +453,7 @@ func (i *webhookInteractor) ReceiveSomeEvent(ctx context.Context, param *input.W
             ExternalID: null.StringFrom(param.ExternalID),
             BaseGetOptions: repository.BaseGetOptions{
                 OrFail:    false,
-                ForUpdate: true,  // REQUIRED inside RWTx for webhook handlers
+                ForUpdate: true,  // locks the row so concurrent deliveries for the same entity are not processed twice
             },
         })
         // ...
@@ -630,7 +630,7 @@ return &webhook_apiv1.Response{
 | 404 Not Found | Resource not found |
 | 500 Internal Server Error | Server error (avoid if possible) |
 
-**Important**: Most webhook services expect 2xx for success. Return 200 with `Success: false` instead of error status codes when possible.
+Most webhook services expect 2xx for success, so return 200 with `Success: false` instead of error status codes when possible.
 
 ### Plain Text Response
 

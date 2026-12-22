@@ -133,6 +133,10 @@ Detailed checklists for each file category. Apply the relevant sections based on
 - [ ] Error assertions use `assert.ErrorIs(t, err, want.err)`
 - [ ] Test data created via `factory.NewFactory()` + `testdata.X` (and `factory.CloneValue` for copies), NOT `&model.X{...}` literals or ad-hoc `newTestX()` helpers (#6, #42) — if the entity isn't in the factory yet, add it to `factory.go`
 
+## Cross-cutting (whole diff)
+
+- [ ] E2E: flag the diff unless the change is a pure refactor, when it either changes the behavior of an existing endpoint, command, or job in non-test files under `internal/` or `cmd/` with nothing under `docs/e2e/` changed, or adds a new CLI task command, job, or webhook with no e2e (CI's coverage check only sees swagger endpoints). Manual action only, not auto-fixable; the e2e policy is in `docs/e2e/README.md`. This item applies to diff reviews only, since a whole-codebase audit has no diff
+
 ## Dependency Injection (`internal/infrastructure/dependency/**`)
 
 - [ ] New repository registered in Dependency struct

@@ -30,6 +30,7 @@ Detailed patterns live in `.claude/rules/` (path-scoped, loaded automatically). 
 8. Update Handler Struct -->  handler/{actor}/handler.go
 9. Register in DI        -->  dependency/dependency.go
 10. Generate & Test      -->  make generate.mock && make test
+11. E2E Test             -->  docs/e2e/tests/ (# @e2e annotation)
 ```
 
 ## Step 1: Create Usecase Input/Output
@@ -123,6 +124,12 @@ make generate.mock
 make test
 ```
 
+## Step 11: Add E2E Test
+
+Add a test for the new endpoint under `docs/e2e/tests/` with a `# @e2e METHOD /path` annotation directly above its `curl` call, following `docs/e2e/README.md`. Register the test function in `main()` of `docs/e2e/run_e2e.sh`, because the coverage check only looks for the `# @e2e` annotation, so an unregistered test passes the check and never runs. Run `make e2e.cover` to verify the annotation; the CI job `e2e-coverage` fails when a swagger endpoint has none.
+
+When a change alters the behavior of an existing endpoint, update the existing e2e for it in the same PR. The coverage check cannot detect that case.
+
 ## Checklist
 
 - [ ] Input structs with `Validate()` method
@@ -139,6 +146,7 @@ make test
 - [ ] DI configuration updated
 - [ ] Mocks generated (`make generate.mock`)
 - [ ] Tests passing (`make test`)
+- [ ] E2E test added under `docs/e2e/tests/` with `# @e2e` annotation (`make e2e.cover`) and registered in `docs/e2e/run_e2e.sh` (the coverage check passes an unregistered test, which then never runs)
 
 ## Common Errors
 

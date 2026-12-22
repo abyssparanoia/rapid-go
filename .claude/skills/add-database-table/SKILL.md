@@ -121,29 +121,8 @@ internal/infrastructure/postgresql/internal/dbmodel/examples.go
 
 ## Quick Reference
 
-### Column Types
-
-| Go Type | PostgreSQL | Notes |
-|---------|------------|-------|
-| `string` (ID) | `VARCHAR(64)` | Primary/foreign keys |
-| `string` (short) | `VARCHAR(256)` | Names, titles |
-| `string` (long) | `TEXT` | Descriptions |
-| `int` | `INTEGER` | Counts, order |
-| `bool` | `BOOLEAN` | Flags |
-| `time.Time` | `TIMESTAMPTZ` | Always with timezone |
-| `null.Time` | `TIMESTAMPTZ` | Nullable timestamps |
-| `map/struct` | `JSONB` | Flexible data |
-
-See [references/type-mappings.md](references/type-mappings.md) for complete mappings.
-
-### Naming Conventions
-
-| Type | Pattern | Example |
-|------|---------|---------|
-| Foreign Key | `{table}_fkey_{column}` | `examples_fkey_tenant_id` |
-| Index | `{table}_idx_{column}` | `examples_idx_tenant_id` |
-| Unique | `{table}_uq_{columns}` | `examples_uq_tenant_id_name` |
-| Unique Index | `{table}_uidx_{column}` | `examples_uidx_email` |
+Column types, string lengths and nullable mappings: [references/type-mappings.md](references/type-mappings.md) and the "Column Type Guidelines" in `.claude/rules/migration.md`.
+Constraint and index naming patterns: "Constraint Naming" and "Index Naming" in `.claude/rules/migration.md`.
 
 ## Checklist
 

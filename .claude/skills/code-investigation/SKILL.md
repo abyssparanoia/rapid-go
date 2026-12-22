@@ -1,6 +1,6 @@
 ---
 name: code-investigation
-description: Efficient codebase investigation for rapid-go. Use when understanding existing code before modifications, tracing request flows from API to database, finding where functionality is implemented, or analyzing impact before changes. ALWAYS use before modifying existing code, fixing bugs, or adding features.
+description: Efficient codebase investigation for rapid-go. Use before changing code in an area not yet read in this session, when tracing a request flow across layers from API to database, when finding where functionality is implemented, or when judging the impact of a change. Small edits to a file that is already understood do not need it.
 ---
 
 # Code Investigation Guide

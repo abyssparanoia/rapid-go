@@ -1,8 +1,8 @@
 # Rollout brief: Go/deps upgrade + `.claude/` sync for a rapid-go-derived repository
 
-You are working on ONE repository (given in your prompt) and produce up to two PRs in it:
+You are working on one repository (given in your prompt) and produce up to two PRs in it:
 (A) Go + dependency upgrade to rapid-go's current state, (B) pull-only `.claude/` sync from rapid-go.
-Do (A) first, then (B), as the `Mode` in your prompt allows. Everything below is a SETTLED decision —
+Do (A) first, then (B), as the `Mode` in your prompt allows. Everything below is a settled decision —
 do not re-decide; if something cannot be done within these rules, hold it, open an issue, and escalate in your final report.
 
 ## Target State (rendered by the orchestrator from rapid-go HEAD — never edit by hand)
@@ -21,7 +21,7 @@ rapid-go's `go.mod`, `.golangci.yml`, `.github/workflows/ci.yml`, `docker/*.Dock
 
 ## Ground rules (both workstreams)
 
-1. **Never touch the user's checkout** (it may be on a feature branch with uncommitted files). Work ONLY in git worktrees under your scratchpad directory:
+1. **Never touch the user's checkout** (it may be on a feature branch with uncommitted files). Work only in git worktrees under your scratchpad directory:
    ```bash
    REPO=<local clone path>            # or: gh repo clone <slug> <scratch>/<repo> and use that as $REPO
    SLUG=<owner/repo>
@@ -34,7 +34,7 @@ rapid-go's `go.mod`, `.golangci.yml`, `.github/workflows/ci.yml`, `docker/*.Dock
 2. Use `/usr/bin/make` (plain `make` may be shadowed). Never `cd` in loops spanning repos; prefer `git -C` / `make -C` / absolute paths. If a repo has git submodules (`.gitmodules`), run `git -C "$WT" submodule update --init` before building.
 3. Conventions: follow the repo's own `.claude/skills/create-pull-request/SKILL.md` if present, else rapid-go's. **No AI attribution anywhere** (no "Generated with Claude", no Co-Authored-By, no trailing attribution tokens). Commit messages in the repo's prevailing style (`git log --oneline -15`). PR title in English, PR body in Japanese (same shape as the reference PRs).
 4. Do not merge anything. Do not force-push. Do not close other people's PRs (Renovate/Dependabot PRs your PR supersedes: list them in the PR body). Do not touch other repos.
-5. After `gh pr create`, watch CI: `gh pr checks <n> --watch --interval 20` (if it prints "no checks reported", sleep 30 and retry). Fix failures that are within these rules with follow-up commits. If a job fails for reasons outside your control (missing secrets, flaky infra, failure that also exists on the default branch), say so explicitly with the job link.
+5. After `gh pr create`, watch CI: `gh pr checks <n> --watch --interval 20` (if it prints "no checks reported", sleep 30 and retry). Fix failures that are within these rules with follow-up commits, in at most two rounds of CI fixes per PR. If checks still fail after the second round, stop and report the failing checks with a summary of their output: repeated fix attempts on a failing check usually mean the failure is outside these rules and needs a decision. If a job fails for reasons outside your control (missing secrets, flaky infra, failure that also exists on the default branch), say so explicitly with the job link.
 6. Read `.claude/` files with the Read tool (never cat/sed) so the repo's path-scoped rules load; mechanical bulk replacements (sed) are fine for `.go` / `go.mod` / YAML edits you have already decided.
 7. Final report (compact, ≤ 25 lines): repo; PR URLs with CI state; versions changed (Go, golangci-lint, notable deps); code changes made; items held back + issue URLs; "local improvements worth pushing upstream"; anything needing the user's decision.
 
@@ -55,7 +55,7 @@ Target = the Target State table. Verify the repo's actual state from `origin/<de
    - Mechanical fixes (govet `inline` such as `reflect.Ptr` → `reflect.Pointer`, `WriteString(fmt.Sprintf)` → `fmt.Fprintf`, goconst constants): apply directly.
    - If a bump produces many findings needing real refactors (roughly > 30 non-mechanical code edits, or semantic changes), keep golangci-lint at the highest version that passes (never below the minimum the Go version needs), create an issue listing the findings by linter, and continue.
    - "parallel golangci-lint is running" means another lint process (possibly another repo's agent) holds the lock — wait and retry, do not kill it.
-4. Code fixes for API changes in upgraded libraries are ALLOWED when small and mechanical (the user permits code changes in derived repos). If an upgrade needs a non-trivial rewrite or changes behaviour (deprecated APIs with replacements that alter semantics, module path moves such as `cel.dev/cel-go` or `github.com/aarondl/*`), hold that module at its current version, create an issue describing the breakage and the migration, and continue.
+4. Code fixes for API changes in upgraded libraries are allowed when small and mechanical (the user permits code changes in derived repos). If an upgrade needs a non-trivial rewrite or changes behaviour (deprecated APIs with replacements that alter semantics, module path moves such as `cel.dev/cel-go` or `github.com/aarondl/*`), hold that module at its current version, create an issue describing the breakage and the migration, and continue.
 5. Generated code: proto generation via BSR remote plugins needs no regen. If local protoc plugins in the tool block were bumped, run the repo's buf generate target and commit the deterministic diff. If `go.uber.org/mock` was bumped, run the mock generation target and commit. Do NOT regenerate SQLBoiler/yo models (needs databases); say so in the PR body. If the new Go/gofumpt reformats files, commit the formatting-only diff separately.
 6. Validate before pushing: `go build ./...`, `go vet ./...`, `go build -o /dev/null <every tool module>`, lint (0 issues), `make test` (or equivalent), proto lint if present, formatting target if present.
 7. PR body: same structure as the reference PRs (Proposed Changes incl. the code changes and why they were needed; Direct dependencies table; Tools table; Implementation = what was validated; superseded Renovate/Dependabot PRs; held-back items with issue links).
@@ -92,10 +92,10 @@ Pull-only sync of rapid-go's `.claude/` into this repo, in a second worktree bra
 
 Decision rules:
 - UPSTREAM = rapid-go `.claude/` at HEAD. Apply the forward token map (rapid-go canonical → this repo's tokens: go module, service name, buf org, docker network, project title, org/repo, database) to everything you copy. Afterwards grep the written files for leftover `rapid-go` / `abyssparanoia/rapid` / `RAPID GO` tokens — legitimate ONLY inside `sync-claude-config`, `rollout-derived-repos`, `init-new-repository` and `config-sync-classifier`, which must stay byte-identical to upstream (restore them if an earlier init localized them).
-- Leftover tokens from OTHER projects (e.g. `oshipo`, `Mirrativ-com/livedx-oshipo-server` in `rules/webhook-implementation.md`, left by an init from a sibling repo) and unlocalized `schema/proto/rapid/` / `rapid.<actor>_api.v1` paths are defects: re-pull the body from upstream with the token map applied, keeping the local `paths:`. Found in 8/10 repos in the 2026-11 rollout.
+- Leftover tokens from OTHER projects (e.g. another project's name or its `org/repo` path in `rules/webhook-implementation.md`, left by an init from a sibling repo) and unlocalized `schema/proto/rapid/` / `rapid.<actor>_api.v1` paths are defects: re-pull the body from upstream with the token map applied, keeping the local `paths:`. Found in 8/10 repos in the 2026-11 rollout.
 - Pull a file when upstream is newer or structurally improved and the local file is the generic template version (possibly stale). Keep the local file when it carries project-specific content (domain rules, project-only skills/agents/commands, custom permissions, a different job/worker architecture). When both apply, MERGE: upstream's structure/improvements plus the project-specific sections. Never delete project-specific local files; delete local files only when upstream removed them because they were migrated (e.g. `commands/x.md` whose content now lives in `skills/x/SKILL.md`), and only after the replacement is in place.
 - `.claude/settings.json`: merge (add generic env flags upstream added), never drop local permissions/hooks; create it with the env flag only if absent. Never touch `settings.local.json`.
-- `.claude/CLAUDE.md`: keep the project's own overview/tech stack/directory structure; bring the Rules table, Skills table, Settings section, Implementation Preflight and PR checklist to upstream's shape, with rows matching what exists in THIS repo after the sync.
+- `.claude/CLAUDE.md`: keep the project's own overview/tech stack; bring the Rules table, Workflows section, Settings section, Implementation Preflight, Validation, E2E Policy and PR checklist to upstream's shape, with rows matching what exists in THIS repo after the sync. Remove the derived repo's Skills table and Directory Structure section to match upstream: the harness lists skills itself, and a directory tree goes stale.
 - Rules' `paths:` frontmatter: keep only globs for layers/directories this repo has (drop mysql/spanner/cognito/s3 globs where absent; keep a repo's more precise local globs if they are a superset of upstream's intent).
 - DB/language specifics: keep what matches this repo (MySQL vs PostgreSQL vs Spanner; if the repo writes `.claude` docs in Japanese, translate new upstream text rather than switching the file to English).
 - If the local version of a file is clearly better/more specific than upstream, keep local and list it under "local improvements worth pushing upstream" (do not push).

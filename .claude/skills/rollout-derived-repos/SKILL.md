@@ -68,7 +68,7 @@ Persist the survey table and the rendered brief path now (e.g. in your task chec
 
 ## Step 3 — Fan out: one agent per repo, in parallel
 
-Launch all agents in ONE message (background; you'll be notified as each finishes). Per agent:
+Launch all agents in a single message (background; you'll be notified as each finishes). Per agent:
 
 ```
 Agent(
@@ -81,9 +81,9 @@ Mode: <deps|claude|all>
 Repository: <local path or 'clone from GitHub'> (GitHub <slug>, default branch <default>).
 Survey facts: <the one-line survey for this repo: go version, golangci versions, spanner tools, memeduck, jwx/null majors, docker tags, .claude shape, overlapping PRs>.
 Registry notes: <notes verbatim, or 'none'>.
-Checkout state: <branch/dirty summary> — do NOT touch it; worktrees only.
+Checkout state: <branch/dirty summary> — do not touch it (it may hold uncommitted work); use worktrees only.
 
-Do Workstream A then Workstream B (as the mode allows), each in its own worktree as the brief describes. Create the PRs, watch CI until finished, fix what is within the rules, remove the worktrees when done, and return the compact final report described in the brief.
+Do Workstream A then Workstream B (as the mode allows), each in its own worktree as the brief describes. Create the PRs, watch CI until finished, fix what is within the rules (at most two rounds of CI fixes per PR; if checks still fail after the second, stop and report the failing checks with their output summary, because repeated fix attempts usually mean the failure is outside the brief and needs a decision), remove the worktrees when done, and return the compact final report described in the brief.
 """
 )
 ```
