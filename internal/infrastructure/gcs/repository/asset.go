@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -109,4 +110,70 @@ func (r *asset) GenerateReadURL(
 		return "", errors.InternalErr.Wrap(err)
 	}
 	return signedURL, nil
+}
+
+func (r *asset) GenerateReadPresignedURL(
+	ctx context.Context,
+	path string,
+	expires time.Duration,
+	requestTime time.Time,
+) (string, error) {
+	// Public: return base URL + path (no signing)
+	if strings.HasPrefix(path, "public/") {
+		return fmt.Sprintf("%s/%s", r.publicAssetBaseURL, path), nil
+	}
+
+	// Emulator mode: return direct HTTP URL for private assets
+	if r.emulatorHost != "" {
+		return fmt.Sprintf("%s/%s/%s", r.emulatorHost, r.privateBucketName, path), nil
+	}
+
+	// Production mode: generate signed URL that expires at requestTime + expires
+	expiresAt := requestTime.Add(expires)
+	// Reject an expiry that is not at least one second ahead, matching the S3 adapter.
+	if expiresAt.Sub(now.Now()) < time.Second {
+		return "", errors.InternalErr.Errorf("presigned URL expiry is not in the future: expires_at=%s", expiresAt)
+	}
+	opts := &storage.SignedURLOptions{
+		Expires: expiresAt,
+		Method:  http.MethodGet,
+	}
+	signedURL, err := r.privateBucketHandle.SignedURL(path, opts)
+	if err != nil {
+		return "", errors.InternalErr.Wrap(err)
+	}
+	return signedURL, nil
+}
+
+func (r *asset) Write(
+	ctx context.Context,
+	contentType model.ContentType,
+	path string,
+	body io.Reader,
+) error {
+	// Select bucket based on path prefix
+	bucketHandle := r.privateBucketHandle
+	if strings.HasPrefix(path, "public/") {
+		bucketHandle = r.publicBucketHandle
+	}
+
+	// Cancelling writeCtx abandons the upload, so a failed copy never commits a partial body at path
+	// (an object already at path stays as it was).
+	writeCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	writer := bucketHandle.Object(path).NewWriter(writeCtx)
+	writer.ContentType = contentType.String()
+	if _, err := io.Copy(writer, body); err != nil {
+		cancel()
+		// Close only releases the writer here; it returns the cancellation error, which is not the cause.
+		_ = writer.Close()
+		return errors.InternalErr.Wrap(err)
+	}
+	// The upload is finalized on Close. An error here means the upload may not have been committed;
+	// a commit whose response was lost can still leave the complete object.
+	if err := writer.Close(); err != nil {
+		return errors.InternalErr.Wrap(err)
+	}
+	return nil
 }

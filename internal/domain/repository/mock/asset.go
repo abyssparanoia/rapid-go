@@ -11,6 +11,7 @@ package mock_repository
 
 import (
 	context "context"
+	io "io"
 	reflect "reflect"
 	time "time"
 
@@ -42,6 +43,21 @@ func (m *MockAsset) EXPECT() *MockAssetMockRecorder {
 	return m.recorder
 }
 
+// GenerateReadPresignedURL mocks base method.
+func (m *MockAsset) GenerateReadPresignedURL(ctx context.Context, path string, expires time.Duration, requestTime time.Time) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GenerateReadPresignedURL", ctx, path, expires, requestTime)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GenerateReadPresignedURL indicates an expected call of GenerateReadPresignedURL.
+func (mr *MockAssetMockRecorder) GenerateReadPresignedURL(ctx, path, expires, requestTime any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GenerateReadPresignedURL", reflect.TypeOf((*MockAsset)(nil).GenerateReadPresignedURL), ctx, path, expires, requestTime)
+}
+
 // GenerateReadURL mocks base method.
 func (m *MockAsset) GenerateReadURL(ctx context.Context, path string, requestTime time.Time) (string, error) {
 	m.ctrl.T.Helper()
@@ -70,4 +86,18 @@ func (m *MockAsset) GenerateWritePresignedURL(ctx context.Context, contentType m
 func (mr *MockAssetMockRecorder) GenerateWritePresignedURL(ctx, contentType, path, expires any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GenerateWritePresignedURL", reflect.TypeOf((*MockAsset)(nil).GenerateWritePresignedURL), ctx, contentType, path, expires)
+}
+
+// Write mocks base method.
+func (m *MockAsset) Write(ctx context.Context, contentType model.ContentType, path string, body io.Reader) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Write", ctx, contentType, path, body)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Write indicates an expected call of Write.
+func (mr *MockAssetMockRecorder) Write(ctx, contentType, path, body any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Write", reflect.TypeOf((*MockAsset)(nil).Write), ctx, contentType, path, body)
 }

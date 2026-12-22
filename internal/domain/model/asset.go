@@ -54,11 +54,14 @@ type AssetType string
 const (
 	AssetTypeUnknown   AssetType = "unknown"
 	AssetTypeUserImage AssetType = "private/user_images"
+	// AssetTypeCSVExport is a CSV file generated and stored by the server. Clients never upload it.
+	AssetTypeCSVExport AssetType = "private/csv_exports"
 )
 
 func NewAssetType(str string) AssetType {
 	switch str {
-	case AssetTypeUserImage.String():
+	case AssetTypeUserImage.String(),
+		AssetTypeCSVExport.String():
 		return AssetType(str)
 	default:
 		return AssetTypeUnknown
@@ -71,6 +74,19 @@ func (m AssetType) String() string {
 
 func (m AssetType) Valid() bool {
 	return m != "" && m != AssetTypeUnknown
+}
+
+// Uploadable reports whether a client may upload this type through a presigned URL.
+// Types the server generates and stores itself are not uploadable.
+func (m AssetType) Uploadable() bool {
+	switch m {
+	case AssetTypeUserImage:
+		return true
+	case AssetTypeCSVExport, AssetTypeUnknown:
+		return false
+	default:
+		return false
+	}
 }
 
 func (m AssetType) IsPrivate() bool {

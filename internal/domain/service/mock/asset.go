@@ -115,3 +115,18 @@ func (mr *MockAssetMockRecorder) GetWithValidate(ctx, assetType, assetID, authCo
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetWithValidate", reflect.TypeOf((*MockAsset)(nil).GetWithValidate), ctx, assetType, assetID, authContext)
 }
+
+// Store mocks base method.
+func (m *MockAsset) Store(ctx context.Context, param *service.AssetStoreParam) (*service.AssetStoreResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Store", ctx, param)
+	ret0, _ := ret[0].(*service.AssetStoreResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Store indicates an expected call of Store.
+func (mr *MockAssetMockRecorder) Store(ctx, param any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Store", reflect.TypeOf((*MockAsset)(nil).Store), ctx, param)
+}
