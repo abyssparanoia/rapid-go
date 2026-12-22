@@ -38,6 +38,10 @@ func (p *StaffCreateAssetPresignedURL) Validate() error {
 		return errors.RequestInvalidArgumentErr.New().
 			WithDetail(fmt.Sprintf("invalid asset type %s", p.AssetType))
 	}
+	if !p.AssetType.Uploadable() {
+		return errors.RequestInvalidArgumentErr.New().
+			WithDetail(fmt.Sprintf("asset type %s cannot be uploaded", p.AssetType))
+	}
 	if !p.ContentType.Valid() {
 		return errors.RequestInvalidArgumentErr.New().
 			WithDetail(fmt.Sprintf("invalid content type %s", p.ContentType))

@@ -111,3 +111,39 @@ cross-job でオブジェクトを共有する場合はコメントでその意�
 2. path が private データを扱う場合、定数値が `private/` で始まるか
 3. path builder は `AssetType.String()` を参照しているか(prefix ハードコードなし)
 4. read path が writer と同じ `AssetType` を共有しているか(cross-job 依存がある場合はコメントあり)
+
+## Server-generated files
+
+サーバがコードで生成して保存するファイル (CSV エクスポートなど) には、`private/` prefix を持つ専用の `AssetType` を定義し、`Uploadable()` が false を返すようにする。こうするとクライアントがその種別の presigned upload URL を発行できない。
+
+保存は `assetService.Store` で行い、内容はストリーム (`io.Reader`) として渡す。`Store` はダウンロード URL を返す。
+
+`encoding/csv.Writer` のように書き込む側の producer は `pipe.NewReader` で `Body` につなぐ。
+
+```go
+body := pipe.NewReader(func(w io.Writer) error {
+    cw := csv.NewWriter(w)
+    for _, row := range rows {
+        if err := cw.Write(row); err != nil {
+            return err
+        }
+    }
+    cw.Flush()
+    return cw.Error()
+})
+defer body.Close()
+
+result, err := i.assetService.Store(ctx, &service.AssetStoreParam{
+    AssetType:   model.AssetTypeCSVExport,
+    ContentType: model.ContentTypeTextCSV,
+    AuthContext: authContext,
+    Body:        body,
+    RequestTime: param.RequestTime,
+})
+```
+
+ファイル全体をメモリに載せないため、メモリ使用量はファイルサイズによらずアップローダのバッファ分に収まる。
+
+`Store` が返すダウンロード URL はアップロード開始前に署名され、`RequestTime` から 15 分後に期限が切れる。ジョブが大きなファイルを生成する場合のようにアップロードが長くかかりうるときは、結果の `Path` をエンティティに保存し、ファイルが要求された時点で `BatchSet…URLs` を通して URL を発行する。
+
+アップロードが失敗しても、途中までの内容がオブジェクトとして確定されることはない。S3 では失敗時に multipart upload を中断するが、その中断自体が失敗するまれなケースの備えとして、バケットに未完了の multipart upload を中断するライフサイクルルールを設定しておく。

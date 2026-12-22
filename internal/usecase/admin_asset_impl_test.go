@@ -59,6 +59,44 @@ func TestAdminAssetInteractor_CreatePresignedURL(t *testing.T) {
 				},
 			}
 		},
+		"asset type not uploadable": func(ctx context.Context, ctrl *gomock.Controller) testcase {
+			testdata := factory.NewFactory()
+			mockAssetService := mock_service.NewMockAsset(ctrl)
+
+			return testcase{
+				args: args{
+					adminID:     testdata.Admin.ID,
+					contentType: model.ContentTypeTextCSV,
+					assetType:   model.AssetTypeCSVExport, // Server-generated type
+					requestTime: testdata.RequestTime,
+				},
+				usecase: &adminAssetInteractor{
+					assetService: mockAssetService,
+				},
+				want: want{
+					expectedResult: errors.RequestInvalidArgumentErr,
+				},
+			}
+		},
+		"unknown asset type": func(ctx context.Context, ctrl *gomock.Controller) testcase {
+			testdata := factory.NewFactory()
+			mockAssetService := mock_service.NewMockAsset(ctrl)
+
+			return testcase{
+				args: args{
+					adminID:     testdata.Admin.ID,
+					contentType: model.ContentTypeImagePNG,
+					assetType:   model.AssetTypeUnknown,
+					requestTime: testdata.RequestTime,
+				},
+				usecase: &adminAssetInteractor{
+					assetService: mockAssetService,
+				},
+				want: want{
+					expectedResult: errors.RequestInvalidArgumentErr,
+				},
+			}
+		},
 		"service error": func(ctx context.Context, ctrl *gomock.Controller) testcase {
 			testdata := factory.NewFactory()
 			contentType := model.ContentTypeImagePNG

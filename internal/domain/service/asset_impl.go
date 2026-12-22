@@ -59,6 +59,49 @@ func (s *assetService) CreatePresignedURL(
 	}, nil
 }
 
+func (s *assetService) Store(
+	ctx context.Context,
+	param *AssetStoreParam,
+) (*AssetStoreResult, error) {
+	asset := model.NewAsset(
+		param.AssetType,
+		param.ContentType,
+		param.AuthContext,
+		param.RequestTime,
+	)
+	// Sign before writing so that a signing failure leaves no object behind.
+	downloadURL, err := s.assetRepository.GenerateReadPresignedURL(
+		ctx,
+		asset.Path,
+		asset.Expiration(),
+		param.RequestTime,
+	)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.assetRepository.Write(
+		ctx,
+		param.ContentType,
+		asset.Path,
+		param.Body,
+	); err != nil {
+		return nil, err
+	}
+	if err := s.assetPathCache.Set(
+		ctx,
+		asset,
+	); err != nil {
+		return nil, err
+	}
+
+	return &AssetStoreResult{
+		AssetID:              asset.ID,
+		Path:                 asset.Path,
+		DownloadURL:          downloadURL,
+		DownloadURLExpiresAt: asset.ExpiresAt,
+	}, nil
+}
+
 func (s *assetService) GetWithValidate(
 	ctx context.Context,
 	assetType model.AssetType,

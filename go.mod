@@ -29,6 +29,7 @@ require (
 	github.com/avast/retry-go v3.0.0+incompatible
 	github.com/aws/aws-sdk-go-v2 v1.51.2
 	github.com/aws/aws-sdk-go-v2/config v1.34.3
+	github.com/aws/aws-sdk-go-v2/feature/s3/transfermanager v0.6.9
 	github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider v1.82.3
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.3
 	github.com/blendle/zapdriver v1.3.1
