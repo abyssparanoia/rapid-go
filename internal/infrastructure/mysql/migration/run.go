@@ -90,7 +90,6 @@ func RunExtractSchema() {
 
 	databaseCli := mysql.NewClient(e.DBHost, e.DBUser, e.DBPassword, e.DBDatabase, true)
 
-	//nolint:execinquery
 	tables, err := databaseCli.DB.Query("SHOW TABLES") //nolint:rowserrcheck
 	if err != nil {
 		panic(err)
@@ -109,7 +108,6 @@ func RunExtractSchema() {
 			panic(err)
 		}
 		var createStatement string
-		//nolint:execinquery
 		if err := databaseCli.DB.QueryRow("SHOW CREATE TABLE "+tableName).Scan(&tableName, &createStatement); err != nil {
 			panic(err)
 		}

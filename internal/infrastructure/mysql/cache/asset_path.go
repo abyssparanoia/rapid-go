@@ -51,7 +51,7 @@ func (c *assetPath) Clear(
 	ctx context.Context,
 	id string,
 ) error {
-	dst := &dbmodel.Asset{ //nolint:exhaustruct
+	dst := &dbmodel.Asset{ //nolint:exhaustruct_v5
 		ID: id,
 	}
 	if _, err := dst.Delete(ctx, transactable.GetContextExecutor(ctx)); err != nil {

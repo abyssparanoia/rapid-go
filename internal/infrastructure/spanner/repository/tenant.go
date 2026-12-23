@@ -191,7 +191,7 @@ func (r *tenant) Delete(
 	ctx context.Context,
 	id string,
 ) error {
-	dst := dbmodel.Tenant{TenantID: id} //nolint:exhaustruct
+	dst := dbmodel.Tenant{TenantID: id} //nolint:exhaustruct_v5
 	if err := dst.Delete(ctx); err != nil {
 		return errors.InternalErr.Wrap(err)
 	}

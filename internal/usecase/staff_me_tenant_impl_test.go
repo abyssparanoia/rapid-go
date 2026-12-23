@@ -248,7 +248,7 @@ func TestStaffMeTenantInteractor_Update(t *testing.T) {
 		"success": func(ctx context.Context, ctrl *gomock.Controller) testcase {
 			testdata := factory.NewFactory()
 			tenant := testdata.Tenant
-			updatedTenant := &model.Tenant{} //nolint:exhaustruct
+			updatedTenant := &model.Tenant{} //nolint:exhaustruct_v5
 			factory.CloneValue(tenant, updatedTenant)
 			mockID := id.Mock()
 			tenant.ID = mockID

@@ -121,7 +121,7 @@ func TestCustomJSONPb_Int64AsNumber(t *testing.T) {
 		"Int64AsNumber true - nested messages with int64 fields": func(t *testing.T) {
 			msg := &admin_apiv1.ListTenantsResponse{
 				Tenants: []*admin_apiv1.Tenant{
-					{Id: "tenant1", Name: "Test Tenant 1"},
+					{Id: "tenant1", Name: "Test Tenant 1", CreatedAt: nil, UpdatedAt: nil},
 				},
 				Pagination: &admin_apiv1.Pagination{
 					CurrentPage: 2,

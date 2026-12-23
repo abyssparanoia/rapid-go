@@ -388,7 +388,7 @@ func TestAdminAdminTenantInteractor_Update(t *testing.T) {
 			requestTime := testdata.RequestTime
 			tenant := testdata.Tenant
 			updatedName := "Updated Name"
-			updatedTenant := &model.Tenant{} //nolint:exhaustruct
+			updatedTenant := &model.Tenant{} //nolint:exhaustruct_v5
 			factory.CloneValue(tenant, updatedTenant)
 			updatedTenant.Name = updatedName
 

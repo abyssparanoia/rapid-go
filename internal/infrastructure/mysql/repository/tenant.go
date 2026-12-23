@@ -214,7 +214,7 @@ func (r *tenant) Delete(
 	ctx context.Context,
 	id string,
 ) error {
-	dst := &dbmodel.Tenant{ //nolint:exhaustruct
+	dst := &dbmodel.Tenant{ //nolint:exhaustruct_v5
 		ID: id,
 	}
 	if _, err := dst.Delete(ctx, transactable.GetContextExecutor(ctx)); err != nil {
