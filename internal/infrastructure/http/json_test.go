@@ -214,9 +214,15 @@ func TestCustomJSONPb_Unmarshal(t *testing.T) {
 		},
 		"map - rejects two spellings of the same int32 key": func(t *testing.T) {
 			var got map[int32]string
-			err := marshaler.Unmarshal([]byte(`{"1":"x","01":"y"}`), &got)
+			err := marshaler.Unmarshal([]byte(`{"1":"x","1.0":"y"}`), &got)
 
 			assert.ErrorContains(t, err, "duplicate map key")
+		},
+		"map - rejects an int32 key with a leading zero": func(t *testing.T) {
+			var got map[int32]string
+			err := marshaler.Unmarshal([]byte(`{"1":"x","01":"y"}`), &got)
+
+			assert.ErrorContains(t, err, "invalid syntax")
 		},
 		"enum - decodes an in-range number": func(t *testing.T) {
 			var got admin_apiv1.StaffRole
