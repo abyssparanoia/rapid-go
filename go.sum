@@ -195,8 +195,8 @@ github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.20 h1:6w1/IgCQ1c1Z6MqCd8
 github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.20/go.mod h1:A1jumYEo8ceKoQlC9WXX4lBGSJHrjEUthYGZDhDSOeg=
 github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.20 h1:zXQAwhRiycHJYRk70aDVq5+1aAa07GFW6MMByNKOmfY=
 github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.20/go.mod h1:qKCDzTCKRN+i50+Z0TlvmgaQ/VMEWwFVIn/NpkTRB50=
-github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider v1.82.3 h1:T0WM94hnzsmlZhAzKvm34mbHcOELsvnE1TijfOZX4OQ=
-github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider v1.82.3/go.mod h1:2+dcUFif+RXMGS3u7fT2Bf/jBmyw6nKomk8pKQCwYu4=
+github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider v1.83.0 h1:nPL9MPQJqT4ZatQ6qz3YbHZMZnifSkE7zI/w+rmoD1U=
+github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider v1.83.0/go.mod h1:2+dcUFif+RXMGS3u7fT2Bf/jBmyw6nKomk8pKQCwYu4=
 github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.32 h1:Uzg9h+4UW+oUPB4Y+TEFJ//1FmPwfIVCYLQT66HA0vE=
 github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.32/go.mod h1:IWECmFyVO7hKQCCAFyymmu/SfupMcybqaLPgAHnGeY8=
 github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.21 h1:aFCq0HRx/U1xJNe9qhRg0tY4Uol01anSDiG04Sl7xIY=
