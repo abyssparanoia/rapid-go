@@ -173,7 +173,7 @@ import (
     "github.com/eaglys-platform/pandlock-api/internal/domain/model"
     "github.com/eaglys-platform/pandlock-api/internal/domain/repository"
     "github.com/eaglys-platform/pandlock-api/internal/usecase/input"
-    "github.com/aarondl/null/v9"
+    "github.com/aarondl/null/v8"
 )
 
 type taskProjectKeyCreationInteractor struct {
@@ -496,7 +496,7 @@ func run() {
     }
 
     // 2. Initialize logger
-    l := logger.New(e.MinLogLevel.ToZapLevel())
+    l := logger.New(e.MinLogLevel.ZapLogLevel())
     ctx, cancel := context.WithTimeout(context.Background(), 3000*time.Second)
     defer cancel()
     ctx = logger.ToContext(ctx, l)

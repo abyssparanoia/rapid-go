@@ -260,7 +260,7 @@ Location: `internal/infrastructure/mysql/internal/marshaller/job.go`
 
 - `JobToModel`: returns `(*model.Job, error)` — `types.JSON` (NOT NULL) → `json.Unmarshal` to `map[string]any` (error returned on failure) → `model.JobMetadataFromMap(jobType, m)` for typed metadata (error returned on failure)
 - `JobToDBModel`: `metadata.ToMap()` → `json.Marshal` → `sqltypes.JSON` (non-nullable `[]byte` alias)
-- Uses `sqltypes "github.com/aarondl/sqlboiler/v4/types"` for DB types, `null/v9` for domain types
+- Uses `sqltypes "github.com/aarondl/sqlboiler/v4/types"` for DB types, `null/v8` for domain types
 
 ## Usecase Layer
 

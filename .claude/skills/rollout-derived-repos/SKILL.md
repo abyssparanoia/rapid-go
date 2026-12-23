@@ -48,7 +48,13 @@ grep -E 'golang.org/x/tools ' go.mod                             # XTOOLS_VERSIO
 grep -rhoE 'golang:[0-9.]+-alpine' docker/                       # GOLANG_IMAGE_TAG
 git log --oneline -5 -- go.mod                                    # REFERENCE_PRS (the rapid-go bump PRs agents should read)
 git log --oneline -5 -- .claude                                   # latest .claude changes (context for workstream claude)
+git rev-parse --show-toplevel                                     # RAPID_GO_ROOT
+git rev-parse HEAD                                                # this round's sync commit (recorded at close-out as the next LAST_SYNC_BASE)
 ```
+
+`LAST_SYNC_BASE` is the rapid-go commit the previous rollout synced from. Take it from the persisted notes of that round. When no note exists, use the parent of the oldest commit under `.claude/` that is newer than the previous rollout's sync PRs (`git log --reverse --format=%H --since=<merge date of those PRs> -- .claude | head -1`, then `<sha>^`). Agents use it as BASE for 3-way merges, so a wrong value makes intentional local changes look like stale copies.
+
+The placeholders in the brief are `RAPID_GO_ROOT`, `GO_VERSION`, `GOLANG_IMAGE_TAG`, `GOLANGCI_VERSION`, `XTOOLS_VERSION`, `REFERENCE_PRS`, `CLAUDE_CHANGES` and `LAST_SYNC_BASE`.
 
 Render the brief: copy `references/rollout-brief.md` to the scratchpad directory and replace the `{{...}}` placeholders in its "Target State" section with these values. Agents read the rendered copy, never the template.
 
@@ -102,11 +108,13 @@ As each report arrives, append its essentials to the same persisted notes (PR UR
 # every PR: state + check conclusions
 gh pr view <n> -R <slug> --json state,title,statusCheckRollup \
   -q '.state + " " + .title + " " + ([.statusCheckRollup[] | (.conclusion // .state)] | group_by(.) | map("\(.[0])=\(length)") | join(","))'
-# no leftover worktrees
-git -C <path> worktree list | grep -c scratchpad
+# no leftover worktrees from this session (other sessions' scratchpads may hold worktrees of the same repo, so match only this session's directory)
+git -C <path> worktree list | grep -cF "<this session's scratchpad directory>"
 ```
 
 A PR counts as green only when every check is `SUCCESS` or `SKIPPED` (gated jobs) and the branch is pushed. If a PR is red, send the repo's agent a follow-up message (SendMessage) with the failing job link rather than fixing it yourself.
+
+Merging: agents never merge. When the user asked for merging, the orchestrator merges each PR after the verification above, the deps PR before the `.claude` PR, with a plain squash merge (`gh pr merge <n> -R <slug> --squash`). A PR whose base branch requires an approving review stays open and goes into the report, because bypassing a review requirement needs the user's explicit word.
 
 Final message to the user (Japanese, same shape every time):
 
@@ -116,7 +124,7 @@ Final message to the user (Japanese, same shape every time):
 4. Decisions for the user (anything agents flagged), as a bullet list.
 5. Candidates to pull back into rapid-go (local improvements agents found) — these feed the next rapid-go PR, or `/sync-claude-config` run from that repo.
 
-Close out your persisted notes, and carry the pull-back candidates and any new holds into rapid-go (see "Maintaining the brief") rather than leaving them in the chat.
+Close out your persisted notes with rapid-go's HEAD commit of this round (`git rev-parse HEAD` at Step 1) recorded as the next round's `LAST_SYNC_BASE`, and carry the pull-back candidates and any new holds into rapid-go (see "Maintaining the brief") rather than leaving them in the chat.
 
 ## Relationship to other skills
 
