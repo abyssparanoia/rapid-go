@@ -138,7 +138,7 @@ func (r *admin) Delete(
 	ctx context.Context,
 	id string,
 ) error {
-	dst := &dbmodel.Admin{ //nolint:exhaustruct
+	dst := &dbmodel.Admin{ //nolint:exhaustruct_v5
 		ID: id,
 	}
 	if _, err := dst.Delete(ctx, transactable.GetContextExecutor(ctx)); err != nil {

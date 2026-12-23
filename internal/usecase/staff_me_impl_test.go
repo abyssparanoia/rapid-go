@@ -422,7 +422,7 @@ func TestStaffMeInteractor_Update(t *testing.T) {
 		"success": func(ctx context.Context, ctrl *gomock.Controller) testcase {
 			testdata := factory.NewFactory()
 			staff := testdata.Staff
-			updatedStaff := &model.Staff{} //nolint:exhaustruct
+			updatedStaff := &model.Staff{} //nolint:exhaustruct_v5
 			factory.CloneValue(staff, updatedStaff)
 			mockID := id.Mock()
 			staff.ID = mockID
