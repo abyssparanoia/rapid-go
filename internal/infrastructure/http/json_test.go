@@ -2,7 +2,6 @@ package http
 
 import (
 	"bytes"
-	stdjson "encoding/json"
 	"math"
 	"reflect"
 	"strings"
@@ -222,10 +221,7 @@ func TestCustomJSONPb_Marshal(t *testing.T) {
 			got, err := (&CustomJSONPb{MarshalOptions: opts}).Marshal(msg)
 			require.NoError(t, err)
 
-			var compactWant, compactGot bytes.Buffer
-			require.NoError(t, stdjson.Compact(&compactWant, want))
-			require.NoError(t, stdjson.Compact(&compactGot, got))
-			assert.Equal(t, compactWant.String(), compactGot.String())
+			assert.Equal(t, string(want), string(got))
 		},
 		"non-proto float - NaN and infinities are written as protojson strings": func(t *testing.T) {
 			inf := math.Inf(1)
@@ -460,10 +456,33 @@ func TestCustomJSONPb_Unmarshal(t *testing.T) {
 				{json: `"a\udc00b"`, dest: new(*string)},
 				{json: "[\"ok\",\"a\xffb\"]", dest: new([]string)},
 				{json: `{"k":"a\ud800b"}`, dest: new(map[string]string)},
-				{json: "{\"a\xffb\":\"v\"}", dest: new(map[string]string)},
-				{json: `{"a\ud800b":"v"}`, dest: new(map[string]string)},
 			} {
 				assert.Error(t, marshaler.Unmarshal([]byte(spec.json), spec.dest), spec.json)
+			}
+		},
+		"map - rejects a key with invalid UTF-8 or an unpaired surrogate": func(t *testing.T) {
+			for _, in := range []string{"{\"a\xffb\":\"v\"}", `{"a\ud800b":"v"}`} {
+				var got map[string]string
+				err := marshaler.Unmarshal([]byte(in), &got)
+
+				assert.ErrorContains(t, err, "invalid map key", in)
+			}
+		},
+		"scalar - null clears a bytes value and leaves a non-pointer scalar unchanged": func(t *testing.T) {
+			for _, in := range []string{`null`, ` null `, "\tnull\n"} {
+				gotBytes := []byte("x")
+				require.NoError(t, marshaler.Unmarshal([]byte(in), &gotBytes), in)
+				gotDecoded := []byte("x")
+				require.NoError(t, marshaler.NewDecoder(strings.NewReader(in)).Decode(&gotDecoded), in)
+				gotInt := int64(5)
+				require.NoError(t, marshaler.Unmarshal([]byte(in), &gotInt), in)
+				gotString := "s"
+				require.NoError(t, marshaler.Unmarshal([]byte(in), &gotString), in)
+
+				assert.Nil(t, gotBytes, in)
+				assert.Nil(t, gotDecoded, in)
+				assert.Equal(t, int64(5), gotInt, in)
+				assert.Equal(t, "s", gotString, in)
 			}
 		},
 		"string - decodes valid strings and map keys": func(t *testing.T) {

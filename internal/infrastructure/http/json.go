@@ -473,7 +473,13 @@ func decodeScalarField(d *json.Decoder, unmarshaler protojson.UnmarshalOptions, 
 		return err
 	}
 	if string(b) == "null" {
-		// Leave null to json, which clears an optional field.
+		// Leave null to json, which clears an optional field. goccy/go-json
+		// leaves a bytes value in place on null, where encoding/json sets it
+		// to nil, so a bytes value is cleared here.
+		if reflect.TypeOf(v).Elem().Kind() == reflect.Slice {
+			rv.SetZero()
+			return nil
+		}
 		return json.Unmarshal(b, v)
 	}
 	if err := unmarshaler.Unmarshal(b, w); err != nil {
