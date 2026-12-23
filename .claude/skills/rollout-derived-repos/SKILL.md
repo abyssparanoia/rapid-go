@@ -21,7 +21,7 @@ Each repo gets its own agent, running in parallel, working in **git worktrees** 
 /rollout-derived-repos                 # both workstreams, all registered repos
 /rollout-derived-repos deps            # dependencies only
 /rollout-derived-repos claude          # .claude/ sync only
-/rollout-derived-repos deps efso-core sunabe-server   # restrict to repos whose slug or path basename matches
+/rollout-derived-repos deps service-a my-org/service-b   # restrict to repos whose slug or path basename matches
 ```
 
 ## Prerequisites
