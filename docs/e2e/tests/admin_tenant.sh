@@ -18,6 +18,19 @@ test_admin_list_tenants() {
         exit 1
     fi
 
+    # An enum number the enum does not define is rejected by the gateway
+    # (internal/infrastructure/http/query.go), not treated as "not specified".
+    invalid_sort_status=$(curl -s -o /dev/null -w "%{http_code}" \
+        "$BASE_URL/admin/v1/tenants?sort_key=9999" \
+        -H "Authorization: Bearer $ADMIN_TOKEN")
+
+    if [ "$invalid_sort_status" = "400" ]; then
+        print_success "Undefined sort_key number rejected (HTTP 400)"
+    else
+        print_error "Undefined sort_key number not rejected (HTTP $invalid_sort_status)"
+        exit 1
+    fi
+
     echo ""
 }
 
