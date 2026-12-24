@@ -67,6 +67,7 @@ func Run() {
 		}
 	}()
 
+	// The query parameter parser is not set here; see EnumCheckingQueryParser in query.go.
 	grpcGateway := runtime.NewServeMux(runtime.WithMarshalerOption("*", &runtime.HTTPBodyMarshaler{
 		Marshaler: &CustomJSONPb{
 			MarshalOptions: protojson.MarshalOptions{
